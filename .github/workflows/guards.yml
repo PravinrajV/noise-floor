@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install jsonschema==4.23.0
+      - name: Guard unit tests
+        run: python3 tests/test_check_terms.py
       - name: Run guards
         env:
           NF_FORBIDDEN_TERMS: ${{ secrets.NF_FORBIDDEN_TERMS }}
