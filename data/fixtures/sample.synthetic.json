@@ -1,0 +1,749 @@
+{
+ "schemaVersion": "1",
+ "kind": "noise-floor-aggregates",
+ "synthetic": true,
+ "source": {
+  "label": "Synthetic fixture",
+  "note": "Made-up numbers for building and testing the app. Not real results."
+ },
+ "ledger": {
+  "method": "Synthetic.",
+  "rows": [
+   {
+    "lineType": "pistol_site",
+    "label": "Pistol round site",
+    "evaluations": 10386,
+    "series": 502,
+    "bss": -0.048,
+    "ciLow": -0.078,
+    "ciHigh": -0.018,
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "after_pistol_loss",
+    "label": "Round after a pistol loss",
+    "evaluations": 5247,
+    "series": 574,
+    "bss": 0.004,
+    "ciLow": -0.026,
+    "ciHigh": 0.034,
+    "grade": "no_better"
+   },
+   {
+    "lineType": "default_20s",
+    "label": "Default at 20 seconds",
+    "evaluations": 38693,
+    "series": 329,
+    "bss": -0.085,
+    "ciLow": -0.115,
+    "ciHigh": -0.055,
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "fav_site_buy",
+    "label": "Favourite site by buy",
+    "evaluations": 14570,
+    "series": 319,
+    "bss": 0.046,
+    "ciLow": 0.016,
+    "ciHigh": 0.076,
+    "grade": "beats_league"
+   },
+   {
+    "lineType": "op_holder",
+    "label": "Operator holder",
+    "evaluations": 27905,
+    "series": 335,
+    "bss": -0.086,
+    "ciLow": -0.116,
+    "ciHigh": -0.056,
+    "grade": "worse_than_league"
+   }
+  ]
+ },
+ "coverage": {
+  "seriesTotal": 28,
+  "seriesWithEnough": 20,
+  "threshold": 6,
+  "median": 6.0
+ },
+ "example": {
+  "matchLabel": "Team Alpha vs Team Bravo",
+  "date": "2025-01-01",
+  "tournament": "Synthetic Cup",
+  "teamScouted": "Team Bravo",
+  "teamPreparing": "Team Alpha",
+  "maps": [
+   "Ascent",
+   "Bind",
+   "Haven"
+  ],
+  "lines": [
+   {
+    "lineType": "pistol_site",
+    "map": "Ascent",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 4,
+     "counts": [
+      1,
+      1,
+      2
+     ]
+    },
+    "teamProb": [
+     0.304,
+     0.518,
+     0.179
+    ],
+    "leagueProb": [
+     0.279,
+     0.418,
+     0.303
+    ],
+    "sheetPick": "Site B",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 1,
+     "counts": [
+      1,
+      0,
+      0
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "after_pistol_loss",
+    "map": "Ascent",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 8,
+     "counts": [
+      3,
+      1,
+      4
+     ]
+    },
+    "teamProb": [
+     0.443,
+     0.195,
+     0.362
+    ],
+    "leagueProb": [
+     0.326,
+     0.339,
+     0.335
+    ],
+    "sheetPick": "Site A",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 5,
+     "counts": [
+      3,
+      0,
+      2
+     ]
+    },
+    "labelSheet": "consistent",
+    "labelLeague": "inconsistent",
+    "grade": "no_better"
+   },
+   {
+    "lineType": "default_20s",
+    "map": "Ascent",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 10,
+     "counts": [
+      3,
+      3,
+      4
+     ]
+    },
+    "teamProb": [
+     0.29,
+     0.304,
+     0.406
+    ],
+    "leagueProb": [
+     0.283,
+     0.478,
+     0.239
+    ],
+    "sheetPick": "Site C",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 3,
+     "counts": [
+      1,
+      1,
+      1
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "fav_site_buy",
+    "map": "Ascent",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 5,
+     "counts": [
+      0,
+      2,
+      3
+     ]
+    },
+    "teamProb": [
+     0.168,
+     0.326,
+     0.506
+    ],
+    "leagueProb": [
+     0.275,
+     0.538,
+     0.187
+    ],
+    "sheetPick": "Site C",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 2,
+     "counts": [
+      0,
+      1,
+      1
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "beats_league"
+   },
+   {
+    "lineType": "op_holder",
+    "map": "Ascent",
+    "context": "any buy",
+    "classes": [
+     "Operator",
+     "No Operator"
+    ],
+    "history": {
+     "n": 18,
+     "counts": [
+      9,
+      9
+     ]
+    },
+    "teamProb": [
+     0.543,
+     0.457
+    ],
+    "leagueProb": [
+     0.476,
+     0.524
+    ],
+    "sheetPick": "Operator",
+    "leaguePick": "No Operator",
+    "inMatch": {
+     "n": 3,
+     "counts": [
+      1,
+      2
+     ]
+    },
+    "labelSheet": "inconsistent",
+    "labelLeague": "consistent",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "pistol_site",
+    "map": "Bind",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 16,
+     "counts": [
+      9,
+      4,
+      3
+     ]
+    },
+    "teamProb": [
+     0.253,
+     0.416,
+     0.33
+    ],
+    "leagueProb": [
+     0.196,
+     0.367,
+     0.437
+    ],
+    "sheetPick": "Site B",
+    "leaguePick": "Site C",
+    "inMatch": {
+     "n": 2,
+     "counts": [
+      2,
+      0,
+      0
+     ]
+    },
+    "labelSheet": "inconsistent",
+    "labelLeague": "inconsistent",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "after_pistol_loss",
+    "map": "Bind",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 4,
+     "counts": [
+      0,
+      2,
+      2
+     ]
+    },
+    "teamProb": [
+     0.317,
+     0.291,
+     0.392
+    ],
+    "leagueProb": [
+     0.418,
+     0.323,
+     0.259
+    ],
+    "sheetPick": "Site C",
+    "leaguePick": "Site A",
+    "inMatch": {
+     "n": 3,
+     "counts": [
+      1,
+      2,
+      0
+     ]
+    },
+    "labelSheet": "inconsistent",
+    "labelLeague": "inconsistent",
+    "grade": "no_better"
+   },
+   {
+    "lineType": "default_20s",
+    "map": "Bind",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 4,
+     "counts": [
+      3,
+      0,
+      1
+     ]
+    },
+    "teamProb": [
+     0.407,
+     0.359,
+     0.234
+    ],
+    "leagueProb": [
+     0.555,
+     0.3,
+     0.145
+    ],
+    "sheetPick": "Site A",
+    "leaguePick": "Site A",
+    "inMatch": {
+     "n": 4,
+     "counts": [
+      2,
+      1,
+      1
+     ]
+    },
+    "labelSheet": "consistent",
+    "labelLeague": "consistent",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "fav_site_buy",
+    "map": "Bind",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 18,
+     "counts": [
+      6,
+      8,
+      4
+     ]
+    },
+    "teamProb": [
+     0.215,
+     0.325,
+     0.459
+    ],
+    "leagueProb": [
+     0.299,
+     0.414,
+     0.287
+    ],
+    "sheetPick": "Site C",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 0,
+     "counts": [
+      0,
+      0,
+      0
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "beats_league"
+   },
+   {
+    "lineType": "op_holder",
+    "map": "Bind",
+    "context": "any buy",
+    "classes": [
+     "Operator",
+     "No Operator"
+    ],
+    "history": {
+     "n": 3,
+     "counts": [
+      1,
+      2
+     ]
+    },
+    "teamProb": [
+     0.26,
+     0.74
+    ],
+    "leagueProb": [
+     0.387,
+     0.613
+    ],
+    "sheetPick": "No Operator",
+    "leaguePick": "No Operator",
+    "inMatch": {
+     "n": 4,
+     "counts": [
+      2,
+      2
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "pistol_site",
+    "map": "Haven",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 9,
+     "counts": [
+      3,
+      3,
+      3
+     ]
+    },
+    "teamProb": [
+     0.327,
+     0.437,
+     0.236
+    ],
+    "leagueProb": [
+     0.161,
+     0.386,
+     0.452
+    ],
+    "sheetPick": "Site B",
+    "leaguePick": "Site C",
+    "inMatch": {
+     "n": 0,
+     "counts": [
+      0,
+      0,
+      0
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "after_pistol_loss",
+    "map": "Haven",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 14,
+     "counts": [
+      7,
+      5,
+      2
+     ]
+    },
+    "teamProb": [
+     0.417,
+     0.347,
+     0.236
+    ],
+    "leagueProb": [
+     0.226,
+     0.462,
+     0.312
+    ],
+    "sheetPick": "Site A",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 5,
+     "counts": [
+      2,
+      1,
+      2
+     ]
+    },
+    "labelSheet": "not_tested",
+    "labelLeague": "not_tested",
+    "grade": "no_better"
+   },
+   {
+    "lineType": "default_20s",
+    "map": "Haven",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 13,
+     "counts": [
+      7,
+      3,
+      3
+     ]
+    },
+    "teamProb": [
+     0.365,
+     0.323,
+     0.312
+    ],
+    "leagueProb": [
+     0.331,
+     0.185,
+     0.484
+    ],
+    "sheetPick": "Site A",
+    "leaguePick": "Site C",
+    "inMatch": {
+     "n": 4,
+     "counts": [
+      1,
+      1,
+      2
+     ]
+    },
+    "labelSheet": "inconsistent",
+    "labelLeague": "consistent",
+    "grade": "worse_than_league"
+   },
+   {
+    "lineType": "fav_site_buy",
+    "map": "Haven",
+    "context": "any buy",
+    "classes": [
+     "Site A",
+     "Site B",
+     "Site C"
+    ],
+    "history": {
+     "n": 3,
+     "counts": [
+      1,
+      0,
+      2
+     ]
+    },
+    "teamProb": [
+     0.335,
+     0.385,
+     0.28
+    ],
+    "leagueProb": [
+     0.338,
+     0.459,
+     0.203
+    ],
+    "sheetPick": "Site B",
+    "leaguePick": "Site B",
+    "inMatch": {
+     "n": 4,
+     "counts": [
+      2,
+      1,
+      1
+     ]
+    },
+    "labelSheet": "inconsistent",
+    "labelLeague": "inconsistent",
+    "grade": "beats_league"
+   },
+   {
+    "lineType": "op_holder",
+    "map": "Haven",
+    "context": "any buy",
+    "classes": [
+     "Operator",
+     "No Operator"
+    ],
+    "history": {
+     "n": 10,
+     "counts": [
+      4,
+      6
+     ]
+    },
+    "teamProb": [
+     0.714,
+     0.286
+    ],
+    "leagueProb": [
+     0.478,
+     0.522
+    ],
+    "sheetPick": "Operator",
+    "leaguePick": "No Operator",
+    "inMatch": {
+     "n": 4,
+     "counts": [
+      3,
+      1
+     ]
+    },
+    "labelSheet": "consistent",
+    "labelLeague": "inconsistent",
+    "grade": "worse_than_league"
+   }
+  ]
+ },
+ "review": {
+  "method": "Synthetic.",
+  "rows": [
+   {
+    "lineType": "pistol_site",
+    "testedLines": 813,
+    "series": 342,
+    "consistentSheet": 315,
+    "consistentLeague": 307,
+    "shareSheet": 0.387,
+    "shareLeague": 0.378,
+    "diff": 0.01,
+    "ciLow": -0.03,
+    "ciHigh": 0.05
+   },
+   {
+    "lineType": "after_pistol_loss",
+    "testedLines": 2735,
+    "series": 384,
+    "consistentSheet": 1282,
+    "consistentLeague": 972,
+    "shareSheet": 0.469,
+    "shareLeague": 0.355,
+    "diff": 0.113,
+    "ciLow": 0.073,
+    "ciHigh": 0.153
+   },
+   {
+    "lineType": "default_20s",
+    "testedLines": 452,
+    "series": 371,
+    "consistentSheet": 191,
+    "consistentLeague": 216,
+    "shareSheet": 0.423,
+    "shareLeague": 0.478,
+    "diff": -0.055,
+    "ciLow": -0.095,
+    "ciHigh": -0.015
+   },
+   {
+    "lineType": "fav_site_buy",
+    "testedLines": 2475,
+    "series": 497,
+    "consistentSheet": 1072,
+    "consistentLeague": 1226,
+    "shareSheet": 0.433,
+    "shareLeague": 0.495,
+    "diff": -0.062,
+    "ciLow": -0.102,
+    "ciHigh": -0.022
+   },
+   {
+    "lineType": "op_holder",
+    "testedLines": 634,
+    "series": 227,
+    "consistentSheet": 282,
+    "consistentLeague": 218,
+    "shareSheet": 0.445,
+    "shareLeague": 0.344,
+    "diff": 0.101,
+    "ciLow": 0.061,
+    "ciHigh": 0.141
+   }
+  ]
+ }
+}

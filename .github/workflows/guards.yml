@@ -1,0 +1,22 @@
+name: guards
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  guards:
+    # This repo never holds hackathon data, so a hosted runner is fine here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema==4.23.0
+      - name: Run guards
+        env:
+          NF_FORBIDDEN_TERMS: ${{ secrets.NF_FORBIDDEN_TERMS }}
+        run: bash scripts/guards/run_all.sh
