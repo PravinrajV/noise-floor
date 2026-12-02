@@ -1,14 +1,15 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import fixture from '../../../data/fixtures/sample.synthetic.json'
+import { AGGREGATES_PATH } from '../config'
 import { loadAggregates, parseAggregates } from './load'
 
 describe('loader', () => {
-  it('loads the default fixture', async () => {
+  it('loads the file named by AGGREGATES_PATH', async () => {
+    const onDisk = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '..', AGGREGATES_PATH), 'utf-8'))
     const result = await loadAggregates()
     expect(result.status).toBe('ready')
-    if (result.status === 'ready') {
-      expect(result.data.synthetic).toBe(true)
-      expect(result.data.ledger.rows).toHaveLength(5)
-    }
+    if (result.status === 'ready') expect(result.data).toEqual(onDisk)
   })
 
   it('accepts the fixture object', () => {
@@ -44,10 +45,5 @@ describe('loader', () => {
   it('rejects values that are not objects', () => {
     expect(parseAggregates(null).status).toBe('error')
     expect(parseAggregates('text').status).toBe('error')
-  })
-
-  it('returns the error state when the path is unknown', async () => {
-    const result = await loadAggregates('../../../data/fixtures/missing.json')
-    expect(result.status).toBe('error')
   })
 })

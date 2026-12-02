@@ -2,7 +2,7 @@ import { DataGate } from '../components/DataGate'
 import { GradeBadge } from '../components/GradeBadge'
 import { ProbTable } from '../components/ProbTable'
 import type { ExampleLine } from '../data/types'
-import { LINE_TYPE_TEXT, formatDate, groupByLineType, groupByMap, historyText } from '../format'
+import { LINE_TYPE_TEXT, formatDate, groupByLineType, historyText, mapsWithLines } from '../format'
 
 export const MIN_HISTORY = 3
 
@@ -28,7 +28,6 @@ export function Sheet() {
   return (
     <DataGate>
       {({ example }) => {
-        const enough = example.lines.filter((l) => l.history.n >= MIN_HISTORY)
         const thin = example.lines.filter((l) => l.history.n < MIN_HISTORY)
         return (
           <>
@@ -48,23 +47,34 @@ export function Sheet() {
                   <dt>Team scouted</dt>
                   <dd>{example.teamScouted}</dd>
                 </div>
+                <div>
+                  <dt>Maps</dt>
+                  <dd>{example.maps.join(', ')}</dd>
+                </div>
               </dl>
             </section>
-            {groupByMap(enough, example.maps).map(([map, lines]) => (
-              <section key={map} aria-labelledby={`map-${map}`} className="map-group">
-                <h2 id={`map-${map}`}>{map}</h2>
-                {groupByLineType(lines).map(([type, group]) => (
-                  <section key={type} aria-label={`${map}: ${LINE_TYPE_TEXT[type]}`}>
-                    <h3>{LINE_TYPE_TEXT[type]}</h3>
-                    <ul className="line-list">
-                      {group.map((line) => (
-                        <LineCard key={`${line.map}-${line.lineType}-${line.context}`} line={line} />
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </section>
-            ))}
+            {mapsWithLines(example.lines, example.maps).map(([map, mapLines]) => {
+              const shown = mapLines.filter((l) => l.history.n >= MIN_HISTORY)
+              return (
+                <section key={map} aria-labelledby={`map-${map}`} className="map-group">
+                  <h2 id={`map-${map}`}>{map}</h2>
+                  {mapLines.length === 0 && <p className="muted">No earlier games on this map in the data.</p>}
+                  {mapLines.length > 0 && shown.length === 0 && (
+                    <p className="muted">Every line on this map is in the Not enough history list below.</p>
+                  )}
+                  {groupByLineType(shown).map(([type, group]) => (
+                    <section key={type} aria-label={`${map}: ${LINE_TYPE_TEXT[type]}`}>
+                      <h3>{LINE_TYPE_TEXT[type]}</h3>
+                      <ul className="line-list">
+                        {group.map((line) => (
+                          <LineCard key={`${line.map}-${line.lineType}-${line.context}`} line={line} />
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </section>
+              )
+            })}
             <details className="thin-history">
               <summary>Not enough history ({thin.length})</summary>
               {thin.length === 0 ? (

@@ -29,12 +29,20 @@ export function Review() {
                   {review.rows.map((row) => (
                     <tr key={row.lineType}>
                       <th scope="row">{LINE_TYPE_TEXT[row.lineType]}</th>
-                      <td className="num">{pct(row.shareSheet)}</td>
-                      <td className="num">{pct(row.shareLeague)}</td>
-                      <td className="num">
-                        {signed(row.diff)} <span className="muted">({signed(row.ciLow)} to {signed(row.ciHigh)})</span>
-                      </td>
-                      <td className="num">{row.testedLines}</td>
+                      {row.testedLines === 0 ? (
+                        <td colSpan={4} className="muted">
+                          No tested lines
+                        </td>
+                      ) : (
+                        <>
+                          <td className="num">{pct(row.shareSheet)}</td>
+                          <td className="num">{pct(row.shareLeague)}</td>
+                          <td className="num">
+                            {signed(row.diff)} <span className="muted">({signed(row.ciLow)} to {signed(row.ciHigh)})</span>
+                          </td>
+                          <td className="num">{row.testedLines}</td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -34,14 +34,23 @@ export function formatCount(n: number): string {
   return n.toLocaleString('en-US')
 }
 
+/** Shows the stored date as is, labelled UTC. No time zone conversion is done. */
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+  const text = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: 'UTC',
   })
+  return `${text} (UTC)`
+}
+
+/** Every map in `maps`, then any other map that has lines, each with its lines (possibly none). */
+export function mapsWithLines(lines: ExampleLine[], maps: string[]): [string, ExampleLine[]][] {
+  const order = [...maps]
+  for (const line of lines) if (!order.includes(line.map)) order.push(line.map)
+  return order.map((map): [string, ExampleLine[]] => [map, lines.filter((l) => l.map === map)])
 }
 
 /** Groups lines by map in the order given by `maps`, then any other maps in order of appearance. */

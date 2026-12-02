@@ -20,7 +20,8 @@ describe('routes', () => {
     renderAt('/')
     expect(screen.getByRole('heading', { level: 1, name: 'Ledger' })).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(6)
-    expect(screen.getByText(/20 of 28 series/)).toBeInTheDocument()
+    expect(screen.getByText(/20 of 28 series have at least 6 scorable lines/)).toBeInTheDocument()
+    expect(screen.getByText(/median is 6.0 scorable lines per series/)).toBeInTheDocument()
     expect(screen.getByText('Synthetic data, not real results')).toBeInTheDocument()
   })
 
@@ -29,6 +30,8 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Prep sheet' })).toBeInTheDocument()
     expect(screen.getByText('Team Alpha vs Team Bravo')).toBeInTheDocument()
     expect(screen.getByText(/Not enough history/)).toBeInTheDocument()
+    expect(screen.getByText('January 1, 2025 (UTC)')).toBeInTheDocument()
+    expect(screen.getByText('Ascent, Bind, Haven')).toBeInTheDocument()
     expect(screen.getByText('Synthetic data, not real results')).toBeInTheDocument()
   })
 
@@ -50,5 +53,25 @@ describe('routes', () => {
     renderAt('/', parseAggregates({}))
     expect(screen.getByRole('alert')).toHaveTextContent('malformed')
     expect(screen.queryByText('Synthetic data, not real results')).not.toBeInTheDocument()
+  })
+
+  it('lists a map with no lines and says so', () => {
+    const copy = structuredClone(fixture) as typeof fixture
+    copy.example.maps.push('Split')
+    renderAt('/sheet', parseAggregates(copy))
+    expect(screen.getByRole('heading', { level: 2, name: 'Split' })).toBeInTheDocument()
+    expect(screen.getByText('No earlier games on this map in the data.')).toBeInTheDocument()
+    expect(screen.getByText('Ascent, Bind, Haven, Split')).toBeInTheDocument()
+  })
+
+  it('shows review rows with no tested lines without numbers', () => {
+    const copy = structuredClone(fixture) as typeof fixture
+    Object.assign(copy.review.rows[0], {
+      testedLines: 0, consistentSheet: 0, consistentLeague: 0, shareSheet: 0, shareLeague: 0, diff: 0, ciLow: 0, ciHigh: 0,
+    })
+    renderAt('/review', parseAggregates(copy))
+    const row = screen.getByRole('row', { name: /Pistol round site/ })
+    expect(row).toHaveTextContent('No tested lines')
+    expect(row).not.toHaveTextContent(/%|0\.000/)
   })
 })

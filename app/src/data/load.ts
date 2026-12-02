@@ -1,15 +1,9 @@
-import { AGGREGATES_PATH } from '../config'
 import type { Aggregates } from './types'
 import { validateAggregates } from './validate'
 
 export type LoadResult =
   | { status: 'ready'; data: Aggregates }
   | { status: 'error'; message: string; problems: string[] }
-
-// Only files under data/ can be bundled; AGGREGATES_PATH picks one of them.
-const bundled = import.meta.glob('../../../data/{fixtures,aggregates}/*.json', {
-  import: 'default',
-}) as Record<string, () => Promise<unknown>>
 
 /** Checks an already-parsed value and returns either the typed data or an error state. */
 export function parseAggregates(raw: unknown): LoadResult {
@@ -24,18 +18,11 @@ export function parseAggregates(raw: unknown): LoadResult {
   return { status: 'ready', data: raw as Aggregates }
 }
 
-/** Loads the file named by AGGREGATES_PATH. Never throws: failures come back as an error state. */
-export async function loadAggregates(path: string = AGGREGATES_PATH): Promise<LoadResult> {
-  const importer = bundled[path]
-  if (!importer) {
-    return {
-      status: 'error',
-      message: 'The aggregates file could not be found.',
-      problems: [`No bundled file at ${path}`],
-    }
-  }
+/** Loads the bundled aggregates file. Never throws: failures come back as an error state. */
+export async function loadAggregates(): Promise<LoadResult> {
   try {
-    return parseAggregates(await importer())
+    const module = await import('virtual:aggregates')
+    return parseAggregates(module.default)
   } catch (err) {
     return {
       status: 'error',

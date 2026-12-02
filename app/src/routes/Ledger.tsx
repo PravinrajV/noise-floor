@@ -54,8 +54,8 @@ export function Ledger() {
             <footer className="coverage">
               <h2>Coverage</h2>
               <p>
-                {coverage.seriesWithEnough} of {coverage.seriesTotal} series have enough history (threshold{' '}
-                {coverage.threshold}, median {coverage.median.toFixed(1)}).
+                {coverage.seriesWithEnough} of {coverage.seriesTotal} series have at least {coverage.threshold}{' '}
+                scorable lines. The median is {coverage.median.toFixed(1)} scorable lines per series.
               </p>
               <p className="muted">
                 {source.label}. {source.note}
