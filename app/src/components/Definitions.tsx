@@ -17,7 +17,8 @@ export function Definitions() {
         <dt>Grade</dt>
         <dd>
           Beats league if the whole interval is above 0. Worse than league if it&apos;s all below 0. No better if
-          it crosses 0.
+          it crosses 0. Not enough data if fewer than 1,900 of the 2,000 resamples could be scored, so there&apos;s
+          no interval.
         </dd>
       </dl>
     </details>

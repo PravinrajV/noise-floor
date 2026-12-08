@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Noise Floor front end (scaffold)",
+  "description": "Noise Floor front end",
   "author": "Pravinraj Vincent, independent developer",
   "license": "MIT",
   "scripts": {

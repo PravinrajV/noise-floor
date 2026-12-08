@@ -5,14 +5,14 @@ import { useChoices } from '../data/choicesContext'
 import {
   LINE_TYPE_TEXT,
   formatCount,
-  groupByMap,
   lineKey,
+  mapsWithLines,
   pct,
   signedPoints,
 } from '../format'
 
 export function Review() {
-  const { choices } = useChoices()
+  const { choices, isDemo } = useChoices()
 
   return (
     <DataGate>
@@ -84,9 +84,14 @@ export function Review() {
               )}
               <p className="muted">{review.method}</p>
             </section>
-            {groupByMap(example.lines, example.maps).map(([map, lines]) => (
+            {mapsWithLines(example.lines, example.maps).map(([map, lines]) => (
               <section key={map} aria-labelledby={`review-map-${map}`} className="map-group">
                 <h2 id={`review-map-${map}`}>{map}</h2>
+                {lines.length === 0 && (
+                  <p className="muted">
+                    The sheet had no lines on {map} for {example.teamScouted}, so there&apos;s nothing to review here.
+                  </p>
+                )}
                 <ul className="line-list">
                   {lines.map((line) => {
                     const key = lineKey(line)
@@ -96,7 +101,11 @@ export function Review() {
                         <h3>
                           {LINE_TYPE_TEXT[line.lineType]} <span className="muted">({line.context})</span>
                         </h3>
-                        {dropped && <p className="dropped-tag">Dropped by coach (simulated)</p>}
+                        {dropped && (
+                          <p className="dropped-tag">
+                            {isDemo ? 'Dropped by coach (simulated)' : 'Dropped by you'}
+                          </p>
+                        )}
                         <p>
                           In this match, {line.inMatch.n} observed:{' '}
                           {line.classes.map((cls, i) => `${cls} ${line.inMatch.counts[i] ?? 0}`).join(', ')}

@@ -109,6 +109,24 @@ describe('routes', () => {
     expect(screen.queryByText('Dropped by coach (simulated)')).not.toBeInTheDocument()
   })
 
+  it('labels a visitor\'s own drop on Review without calling it simulated', () => {
+    renderAt('/sheet')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Drop' })[0])
+    fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+    expect(screen.getAllByText('Dropped by you')).toHaveLength(1)
+    expect(screen.queryByText('Dropped by coach (simulated)')).not.toBeInTheDocument()
+  })
+
+  it('lists every map on Review, including one with no lines', () => {
+    const copy = structuredClone(fixture)
+    copy.example.maps = [...copy.example.maps, 'Split']
+    renderAt('/review', parseAggregates(copy))
+    expect(screen.getByRole('heading', { level: 2, name: 'Split' })).toBeInTheDocument()
+    expect(
+      screen.getByText(/The sheet had no lines on Split for .+, so there's nothing to review here\./),
+    ).toBeInTheDocument()
+  })
+
   it('renders review overall summary and 0-tested rows with footnote', () => {
     const copy = structuredClone(fixture)
     Object.assign(copy.review.rows[0], {
