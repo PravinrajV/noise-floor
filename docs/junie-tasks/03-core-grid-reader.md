@@ -13,5 +13,7 @@ The real data is a folder (path from the `STL_DATA_DIR` environment variable or 
 2. `core/noise_floor/extract.py`: `extract_series(data_dir, series_id, valid_game_ids) -> list[dict]` producing the same per-round records as the prototype's `extract_lines.extract_series` (rolled-back games dropped, freeze-end full state required, defenders' last known positions at 20 s after freeze end, first plant position, winner, Operator flags from inventory item id `operator`). Then `extract_all(data_dir, workers)` with a process pool, adding `start` and `circuit`.
 3. Tests that write a tiny synthetic `.jsonl.zst` feed (two games, a rolled-back game, a round ending before 20 s, a plant, an Operator in inventory) and check every field. Build the synthetic events inside the test code; don't add `.jsonl` or `.zst` files to the repo (the guards forbid them).
 
+- Don't edit the task briefs in `docs/junie-tasks/`. Put notes in your final summary instead.
+
 ## Done when
 - Tests and `bash scripts/guards/run_all.sh` pass. Committed locally, not pushed. Summary as before.

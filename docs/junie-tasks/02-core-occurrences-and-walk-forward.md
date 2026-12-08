@@ -21,9 +21,3 @@ A list of per-round records (dicts), one per round, with keys exactly as the pro
 ## Done when
 - `cd core && .venv/bin/python -m pytest -q` and `bash scripts/guards/run_all.sh` pass.
 - Committed locally, not pushed. Summary lists files, test count, open questions.
-
-## Results
-- Added `core/noise_floor/prep.py`, `lines.py`, and `walkforward.py` for preprocessing, occurrences, scoring, review comparison, and coverage; updated `core/pyproject.toml` for mixed ISO timestamp parsing.
-- Added `core/tests/synth.py`, `test_prep.py`, `test_lines.py`, `test_walkforward.py`, and `test_pipeline.py`; synthetic end-to-end results match the reference prototypes.
-- Tests: 52 passed, 10 subtests passed. Guards passed; the forbidden-term check was skipped because its local term list was unavailable.
-- Open questions: as in the prototype, game IDs must be globally unique; no observed pistol-loser next-round loadout produces a NaN force threshold, and no burn-in non-pistol loadouts raises an error. Should those sparse-input cases instead be rejected explicitly?
