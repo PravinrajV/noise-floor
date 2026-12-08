@@ -150,6 +150,17 @@ export function validateAggregates(raw: unknown): string[] {
       for (const k of ['testedLines', 'series', 'consistentSheet', 'consistentLeague']) c.integer(row[k], `${p}.${k}`)
       for (const k of ['shareSheet', 'shareLeague', 'diff', 'ciLow', 'ciHigh']) c.number(row[k], `${p}.${k}`)
     })
+    if (raw.review.overall !== undefined) {
+      const overallKeys = ['testedLines', 'series', 'shareSheet', 'shareLeague', 'diff', 'ciLow', 'ciHigh']
+      if (c.object(raw.review.overall, 'review.overall', overallKeys)) {
+        const ov = raw.review.overall
+        c.integer(ov.testedLines, 'review.overall.testedLines')
+        c.integer(ov.series, 'review.overall.series')
+        for (const k of ['shareSheet', 'shareLeague', 'diff', 'ciLow', 'ciHigh']) {
+          c.number(ov[k], `review.overall.${k}`)
+        }
+      }
+    }
   }
 
   return c.errors

@@ -83,9 +83,20 @@ export interface ReviewRow {
   ciHigh: number
 }
 
+export interface ReviewOverall {
+  testedLines: number
+  series: number
+  shareSheet: number
+  shareLeague: number
+  diff: number
+  ciLow: number
+  ciHigh: number
+}
+
 export interface Review {
   method: string
   rows: ReviewRow[]
+  overall?: ReviewOverall
 }
 
 export interface Aggregates {

@@ -1,4 +1,4 @@
-declare module 'virtual:aggregates' {
+declare module '@aggregates' {
   const data: unknown
   export default data
 }

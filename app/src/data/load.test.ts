@@ -1,23 +1,39 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import fixture from '../../../data/fixtures/sample.synthetic.json'
-import { AGGREGATES_PATH } from '../config'
+import fixture from '@aggregates'
 import { loadAggregates, parseAggregates } from './load'
 
 describe('loader', () => {
-  it('loads the file named by AGGREGATES_PATH', async () => {
-    const onDisk = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '..', AGGREGATES_PATH), 'utf-8'))
+  it('loads the configured file through the @aggregates alias', async () => {
     const result = await loadAggregates()
     expect(result.status).toBe('ready')
-    if (result.status === 'ready') expect(result.data).toEqual(onDisk)
+    if (result.status === 'ready') {
+      expect(result.data).toEqual(fixture)
+    }
   })
 
-  it('accepts the fixture object', () => {
+  it('accepts the fixture object with optional review.overall', () => {
     expect(parseAggregates(fixture).status).toBe('ready')
   })
 
+  it('accepts a valid object without review.overall', () => {
+    const copy = structuredClone(fixture) as Record<string, unknown>
+    const review = copy.review as Record<string, unknown>
+    delete review.overall
+    expect(parseAggregates(copy).status).toBe('ready')
+  })
+
+  it('rejects a malformed review.overall object', () => {
+    const copy = structuredClone(fixture) as Record<string, unknown>
+    const review = copy.review as Record<string, unknown>
+    review.overall = { testedLines: 10 }
+    const result = parseAggregates(copy)
+    expect(result.status).toBe('error')
+    if (result.status === 'error') {
+      expect(result.problems.join('\n')).toContain('review.overall.series: required key is missing')
+    }
+  })
+
   it('returns the error state for a malformed object', () => {
-    const broken = { ...fixture } as Record<string, unknown>
+    const broken = { ...(fixture as Record<string, unknown>) }
     delete broken.ledger
     const result = parseAggregates(broken)
     expect(result.status).toBe('error')
@@ -27,7 +43,10 @@ describe('loader', () => {
   })
 
   it('flags wrong types and values deep in the file', () => {
-    const copy = JSON.parse(JSON.stringify(fixture))
+    const copy = structuredClone(fixture) as {
+      example: { lines: { grade: string }[] }
+      ledger: { rows: { bss: unknown }[] }
+    }
     copy.example.lines[0].grade = 'great'
     copy.ledger.rows[0].bss = 'high'
     const result = parseAggregates(copy)

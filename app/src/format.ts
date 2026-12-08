@@ -18,11 +18,23 @@ export const LINE_TYPE_TEXT: Record<LineType, string> = {
   after_pistol_loss: 'Round after a pistol loss',
   default_20s: 'Default at 20 seconds',
   fav_site_buy: 'Favourite site by buy',
-  op_holder: 'Operator holder',
+  op_holder: 'Operator on the team',
+}
+
+export function lineKey(line: Pick<ExampleLine, 'map' | 'lineType' | 'context'>): string {
+  return `${line.map}::${line.lineType}::${line.context}`
+}
+
+export function pctNumber(p: number): string {
+  return (p * 100).toFixed(0)
 }
 
 export function pct(p: number | undefined): string {
-  return p === undefined ? 'n/a' : `${(p * 100).toFixed(0)}%`
+  return p === undefined ? 'n/a' : `${pctNumber(p)}%`
+}
+
+export function signedPoints(n: number): string {
+  return signed(n * 100, 1)
 }
 
 export function signed(n: number, digits = 3): string {

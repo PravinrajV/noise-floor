@@ -1,17 +1,24 @@
-/** Slot for the short definitions panel. Placeholder wording until the real text is supplied. */
 export function Definitions() {
   return (
     <details className="definitions">
       <summary>Definitions</summary>
       <dl>
         <dt>BSS</dt>
-        <dd>Placeholder: how much better a line's forecast scores than the plain league-average guess. Zero means no better.</dd>
+        <dd>
+          Brier skill score. 0 means no better than the league rate, above 0 means better, below 0 means worse.
+        </dd>
         <dt>Interval</dt>
-        <dd>Placeholder: the range of BSS values that the data cannot rule out.</dd>
+        <dd>
+          The range a 95% bootstrap over matches can&apos;t rule out. If it crosses 0, the line type can&apos;t be
+          told apart from the league rate.
+        </dd>
         <dt>Evaluations and series</dt>
-        <dd>Placeholder: how many forecasts were scored, and how many series they came from.</dd>
+        <dd>How many forecasts were scored, and how many matches they came from.</dd>
         <dt>Grade</dt>
-        <dd>Placeholder: a plain-words reading of where the interval sits against zero.</dd>
+        <dd>
+          Beats league if the whole interval is above 0. Worse than league if it&apos;s all below 0. No better if
+          it crosses 0.
+        </dd>
       </dl>
     </details>
   )

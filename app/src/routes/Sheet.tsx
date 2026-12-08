@@ -1,14 +1,21 @@
 import { DataGate } from '../components/DataGate'
 import { GradeBadge } from '../components/GradeBadge'
 import { ProbTable } from '../components/ProbTable'
+import { SimulatedChoicesBanner } from '../components/SimulatedChoicesBanner'
+import { useChoices } from '../data/choicesContext'
 import type { ExampleLine } from '../data/types'
-import { LINE_TYPE_TEXT, formatDate, groupByLineType, historyText, mapsWithLines } from '../format'
+import { LINE_TYPE_TEXT, formatDate, groupByLineType, historyText, lineKey, mapsWithLines } from '../format'
 
 export const MIN_HISTORY = 3
 
 function LineCard({ line }: { line: ExampleLine }) {
+  const { choices, setChoice } = useChoices()
+  const key = lineKey(line)
+  const choice = choices[key]
+  const label = `${LINE_TYPE_TEXT[line.lineType]} (${line.context}) on ${line.map}`
+
   return (
-    <li className="line-card">
+    <li className={`line-card${choice === 'drop' ? ' line-card-dropped' : ''}`}>
       <div className="line-head">
         <h4>
           {LINE_TYPE_TEXT[line.lineType]} <span className="muted">({line.context})</span>
@@ -20,6 +27,24 @@ function LineCard({ line }: { line: ExampleLine }) {
       <p>
         Sheet pick <strong>{line.sheetPick}</strong>, seen <strong>{historyText(line)}</strong> times before.
       </p>
+      <div className="choice-group" role="group" aria-label={`Coach choice for ${label}`}>
+        <button
+          type="button"
+          className="choice-button"
+          aria-pressed={choice === 'keep'}
+          onClick={() => setChoice(key, 'keep')}
+        >
+          Keep
+        </button>
+        <button
+          type="button"
+          className="choice-button"
+          aria-pressed={choice === 'drop'}
+          onClick={() => setChoice(key, 'drop')}
+        >
+          Drop
+        </button>
+      </div>
     </li>
   )
 }
@@ -32,6 +57,7 @@ export function Sheet() {
         return (
           <>
             <h1>Prep sheet</h1>
+            <SimulatedChoicesBanner />
             <section aria-label="Match" className="sheet-header">
               <p className="match-label">{example.matchLabel}</p>
               <dl className="meta">
@@ -58,7 +84,12 @@ export function Sheet() {
               return (
                 <section key={map} aria-labelledby={`map-${map}`} className="map-group">
                   <h2 id={`map-${map}`}>{map}</h2>
-                  {mapLines.length === 0 && <p className="muted">No earlier games on this map in the data.</p>}
+                  {mapLines.length === 0 && (
+                    <p className="muted">
+                      No earlier games on {map} for {example.teamScouted} in the data, so the sheet has nothing to
+                      say here.
+                    </p>
+                  )}
                   {mapLines.length > 0 && shown.length === 0 && (
                     <p className="muted">Every line on this map is in the Not enough history list below.</p>
                   )}
@@ -67,7 +98,7 @@ export function Sheet() {
                       <h3>{LINE_TYPE_TEXT[type]}</h3>
                       <ul className="line-list">
                         {group.map((line) => (
-                          <LineCard key={`${line.map}-${line.lineType}-${line.context}`} line={line} />
+                          <LineCard key={lineKey(line)} line={line} />
                         ))}
                       </ul>
                     </section>
@@ -78,11 +109,11 @@ export function Sheet() {
             <details className="thin-history">
               <summary>Not enough history ({thin.length})</summary>
               {thin.length === 0 ? (
-                <p>Every line has at least {MIN_HISTORY} prior observations.</p>
+                <p>Every line has enough prior observations.</p>
               ) : (
                 <ul>
                   {thin.map((line) => (
-                    <li key={`${line.map}-${line.lineType}-${line.context}`}>
+                    <li key={lineKey(line)}>
                       {line.map}: {LINE_TYPE_TEXT[line.lineType]} ({line.context}), {line.history.n} prior
                       observations
                     </li>

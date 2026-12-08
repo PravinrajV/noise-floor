@@ -1,3 +1,4 @@
+import rawAggregates from '@aggregates'
 import type { Aggregates } from './types'
 import { validateAggregates } from './validate'
 
@@ -18,16 +19,7 @@ export function parseAggregates(raw: unknown): LoadResult {
   return { status: 'ready', data: raw as Aggregates }
 }
 
-/** Loads the bundled aggregates file. Never throws: failures come back as an error state. */
+/** Loads the bundled aggregates file via the @aggregates alias. Never throws. */
 export async function loadAggregates(): Promise<LoadResult> {
-  try {
-    const module = await import('virtual:aggregates')
-    return parseAggregates(module.default)
-  } catch (err) {
-    return {
-      status: 'error',
-      message: 'The aggregates file could not be read.',
-      problems: [err instanceof Error ? err.message : String(err)],
-    }
-  }
+  return parseAggregates(rawAggregates)
 }

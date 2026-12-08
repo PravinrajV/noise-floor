@@ -2,7 +2,7 @@ import { BssBar } from '../components/BssBar'
 import { DataGate } from '../components/DataGate'
 import { Definitions } from '../components/Definitions'
 import { GradeBadge } from '../components/GradeBadge'
-import { formatCount, signed } from '../format'
+import { LINE_TYPE_TEXT, formatCount, signed } from '../format'
 
 export function Ledger() {
   return (
@@ -14,8 +14,9 @@ export function Ledger() {
           <>
             <h1>Ledger</h1>
             <p className="lede">
-              Does each kind of scouting line beat a plain league-average guess? A bar to the right of the zero line
-              beats it. A bar to the left does worse.
+              Each row is a common kind of scouting line. The score asks one thing: did a team&apos;s own history
+              forecast its next match better than the league-wide rate? Right of zero means better. Left of zero
+              means worse.
             </p>
             <div className="table-scroll" tabIndex={0} role="region" aria-label="Ledger table, scrollable">
               <table className="ledger">
@@ -32,12 +33,15 @@ export function Ledger() {
                 <tbody>
                   {ledger.rows.map((row) => (
                     <tr key={row.lineType}>
-                      <th scope="row">{row.label}</th>
+                      <th scope="row">{LINE_TYPE_TEXT[row.lineType]}</th>
                       <td>
                         <div className="bss-cell">
                           <BssBar bss={row.bss} ciLow={row.ciLow} ciHigh={row.ciHigh} extent={extent} />
                           <span className="bss-text">
-                            {signed(row.bss)} <span className="muted">({signed(row.ciLow)} to {signed(row.ciHigh)})</span>
+                            {signed(row.bss)}{' '}
+                            <span className="muted">
+                              ({signed(row.ciLow)} to {signed(row.ciHigh)})
+                            </span>
                           </span>
                         </div>
                       </td>
@@ -51,16 +55,16 @@ export function Ledger() {
                 </tbody>
               </table>
             </div>
-            <footer className="coverage">
-              <h2>Coverage</h2>
+            <section className="coverage" aria-labelledby="coverage-heading">
+              <h2 id="coverage-heading">Coverage</h2>
               <p>
-                {coverage.seriesWithEnough} of {coverage.seriesTotal} series have at least {coverage.threshold}{' '}
-                scorable lines. The median is {coverage.median.toFixed(1)} scorable lines per series.
+                {coverage.seriesWithEnough} of {coverage.seriesTotal} Cloud9 matches had at least{' '}
+                {coverage.threshold} lines on the opponent with enough history to score (median {coverage.median}).
               </p>
               <p className="muted">
                 {source.label}. {source.note}
               </p>
-            </footer>
+            </section>
             <Definitions />
           </>
         )

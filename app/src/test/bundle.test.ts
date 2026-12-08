@@ -3,36 +3,43 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { build } from 'vite'
-import { aggregatesPlugin } from '../../build/aggregates-plugin'
+import react from '@vitejs/plugin-react'
+import { resolveAggregatesPath } from '../../vite.config'
 
 const appRoot = path.resolve(import.meta.dirname, '../..')
 
-function synthetic(marker: string) {
+function synthetic(matchLabel: string, sourceLabel: string) {
   const fixture = JSON.parse(
     fs.readFileSync(path.resolve(appRoot, '../data/fixtures/sample.synthetic.json'), 'utf-8'),
   )
-  fixture.source.label = marker
+  fixture.example.matchLabel = matchLabel
+  fixture.source.label = sourceLabel
   return JSON.stringify(fixture)
 }
 
-async function bundleText(dataRoot: string, file: string, outDir: string): Promise<string> {
+async function buildWithAggregates(aggregatesFile: string, outDir: string): Promise<string> {
   await build({
     root: appRoot,
     configFile: false,
     logLevel: 'silent',
     base: './',
-    plugins: [aggregatesPlugin({ file, dataRoot })],
+    plugins: [react()],
+    resolve: {
+      alias: {
+        '@aggregates': aggregatesFile,
+      },
+    },
     build: {
       outDir,
       emptyOutDir: true,
       write: true,
-      rollupOptions: { input: path.join(appRoot, 'src/test/bundle-entry.ts') },
     },
   })
-  const files = fs.readdirSync(path.join(outDir, 'assets'), { recursive: true }) as string[]
+  const assetsDir = path.join(outDir, 'assets')
+  const files = fs.readdirSync(assetsDir)
   return files
     .filter((f) => f.endsWith('.js'))
-    .map((f) => fs.readFileSync(path.join(outDir, 'assets', f), 'utf-8'))
+    .map((f) => fs.readFileSync(path.join(assetsDir, f), 'utf-8'))
     .join('\n')
 }
 
@@ -43,46 +50,26 @@ describe('data bundling', () => {
   })
   afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
-  it('bundles the configured file and no other file in the same data folder', async () => {
+  it('bundles only the configured file and excludes sibling files', async () => {
     const dataRoot = path.join(tmp, 'data')
     fs.mkdirSync(path.join(dataRoot, 'fixtures'), { recursive: true })
     fs.mkdirSync(path.join(dataRoot, 'aggregates'), { recursive: true })
     const configured = path.join(dataRoot, 'fixtures', 'configured.json')
-    fs.writeFileSync(configured, synthetic('MARKER_CONFIGURED_FILE'))
-    fs.writeFileSync(path.join(dataRoot, 'fixtures', 'sibling.json'), synthetic('MARKER_SIBLING_FILE'))
-    fs.writeFileSync(path.join(dataRoot, 'aggregates', 'other.json'), synthetic('MARKER_OTHER_FILE'))
+    fs.writeFileSync(configured, synthetic('Match Configured', 'MARKER_CONFIGURED_FILE'))
+    fs.writeFileSync(path.join(dataRoot, 'fixtures', 'sibling.json'), synthetic('Match Sibling', 'MARKER_SIBLING_FILE'))
+    fs.writeFileSync(path.join(dataRoot, 'aggregates', 'other.json'), synthetic('Match Other', 'MARKER_OTHER_FILE'))
 
-    const text = await bundleText(dataRoot, configured, path.join(tmp, 'dist-temp'))
+    const text = await buildWithAggregates(configured, path.join(tmp, 'dist-temp'))
     expect(text).toContain('MARKER_CONFIGURED_FILE')
+    expect(text).toContain('Match Configured')
     expect(text).not.toContain('MARKER_SIBLING_FILE')
     expect(text).not.toContain('MARKER_OTHER_FILE')
+    expect(text).not.toContain('Match Sibling')
+    expect(text).not.toContain('Match Other')
   }, 60_000)
 
-  it('refuses a file outside the data folder', async () => {
-    const outside = path.join(tmp, 'outside.json')
-    fs.writeFileSync(outside, synthetic('MARKER_OUTSIDE'))
-    await expect(bundleText(path.join(tmp, 'data'), outside, path.join(tmp, 'dist-outside'))).rejects.toThrow(
-      /must name a \.json file under/,
-    )
-  }, 60_000)
-
-  it('bundles only the configured file from the real data folder', async () => {
-    const { AGGREGATES_PATH } = await import('../config')
-    const dataRoot = path.resolve(appRoot, '../data')
-    const configured = path.resolve(appRoot, 'src', AGGREGATES_PATH)
-    const configuredLabel = JSON.parse(fs.readFileSync(configured, 'utf-8')).source.label as string
-
-    const text = await bundleText(dataRoot, configured, path.join(tmp, 'dist-real'))
-    expect(text).toContain(configuredLabel)
-    for (const dir of fs.readdirSync(dataRoot)) {
-      const full = path.join(dataRoot, dir)
-      if (!fs.statSync(full).isDirectory()) continue
-      for (const name of fs.readdirSync(full).filter((n) => n.endsWith('.json'))) {
-        const other = path.join(full, name)
-        if (other === configured) continue
-        const label = JSON.parse(fs.readFileSync(other, 'utf-8')).source?.label
-        if (typeof label === 'string' && label !== configuredLabel) expect(text).not.toContain(label)
-      }
-    }
-  }, 60_000)
+  it('fails with a clear error if NF_AGGREGATES points to a missing file', () => {
+    const missing = path.join(tmp, 'does-not-exist.json')
+    expect(() => resolveAggregatesPath(missing)).toThrow(/Aggregates file not found/)
+  })
 })
