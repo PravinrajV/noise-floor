@@ -20,3 +20,5 @@ The backtest was preregistered before any number was computed, then run once on 
 - Team history is used naively (all earlier games, equal weight). A smarter recency weighting might do better. It wasn't tested.
 - No correction for testing five types. The rule was "at least one passes", and none did.
 - A secondary forecast with a heavier pull toward the league rate (pseudo-count 10) put two types slightly above zero. It was reported, not used, because picking it after seeing results would be post hoc.
+- The bootstrap intervals resample the series that contributed to each table, not every scored series as the preregistration's wording says. The literal reading is reported as a sensitivity check in `docs/junie-log.md`. See `docs/junie-tasks/decisions.md`.
+- Review aggregate counts of all lines and not-tested lines left out lines with zero occurrences in the series. Tested-line results are unaffected, and those counts aren't in the aggregates file.
