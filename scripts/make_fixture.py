@@ -65,7 +65,9 @@ doc = {"schemaVersion": "1", "kind": "noise-floor-aggregates", "synthetic": True
        "coverage": {"seriesTotal": 28, "seriesWithEnough": 20, "threshold": 6, "median": 6.0},
        "example": {"matchLabel": "Team Alpha vs Team Bravo", "date": "2025-01-01", "tournament": "Synthetic Cup",
                    "teamScouted": "Team Bravo", "teamPreparing": "Team Alpha", "maps": MAPS, "lines": lines},
-       "review": {"method": "Synthetic.", "rows": review}}
+       "review": {"method": "Synthetic.", "rows": review,
+                  "overall": {"testedLines": 5000, "series": 400, "shareSheet": 0.61, "shareLeague": 0.63,
+                              "diff": -0.02, "ciLow": -0.03, "ciHigh": -0.01}}}
 out = os.path.join(os.path.dirname(__file__), "..", "data", "fixtures", "sample.synthetic.json")
 with open(out, "w") as f:
     json.dump(doc, f, indent=1)

@@ -16,3 +16,9 @@ Noise Floor is a static web app for VALORANT coaches. It shows whether common ki
 - **Tasks:** each one comes as a brief in `docs/junie-tasks/NN-*.md`. Do just that task.
 - **Tests:** `core/` functions are pure and come with tests.
 - **When you finish:** list what you changed and what you weren't sure about in the task's results section.
+
+## core/ (Python)
+- `core/` is a Python package, `noise_floor`. Use `core/.venv` (create it if missing) and run tests with `cd core && .venv/bin/python -m pytest -q`.
+- `docs/reference-prototype/*.py.txt` is the spec from the private prototype. Reproduce its numbers; improve structure and tests.
+- Keep I/O out of the math modules so they can be tested with tiny synthetic inputs.
+- Never write output files inside the repo except tests' temp folders.

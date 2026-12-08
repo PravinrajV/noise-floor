@@ -22,3 +22,19 @@ jobs:
         env:
           NF_FORBIDDEN_TERMS: ${{ secrets.NF_FORBIDDEN_TERMS }}
         run: bash scripts/guards/run_all.sh
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Core tests (synthetic data only)
+        run: |
+          if [ -f core/pyproject.toml ]; then
+            python -m pip install --quiet -e "core[dev]"
+            cd core && python -m pytest -q
+          else
+            echo "core/ not built yet"
+          fi
+

@@ -744,6 +744,15 @@
     "ciLow": 0.061,
     "ciHigh": 0.141
    }
-  ]
+  ],
+  "overall": {
+   "testedLines": 5000,
+   "series": 400,
+   "shareSheet": 0.61,
+   "shareLeague": 0.63,
+   "diff": -0.02,
+   "ciLow": -0.03,
+   "ciHigh": -0.01
+  }
  }
 }

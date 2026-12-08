@@ -1,0 +1,228 @@
+# REFERENCE PROTOTYPE (spec for core/, not the shipped code).
+# Written during the private backtest phase with a general-purpose AI coding assistant.
+# Junie rebuilds this as the tested core/ package. Kept here so the port can be checked line by line.
+
+"""Review labels and league-rate comparison per PREREGISTRATION-review.md. Aggregates only."""
+import csv, json, os, sys
+from collections import defaultdict
+import numpy as np, pandas as pd
+
+sys.path.insert(0, os.path.dirname(__file__))
+import noise_filter as nf
+
+DATA = os.environ.get("STL_DATA_DIR", "../stl-hackathon-2026-grid-starter")
+RES = nf.RES
+SEED_R = 20261203
+LEDGER_RUN = "46820271454"
+LEDGER_REF = {"pistol_site": -0.090, "after_pistol_loss": 0.051, "default_20s": -0.035,
+              "fav_site_buy": -0.059, "op_holder": -0.007}
+LABELS = {"pistol_site": "Pistol round site", "after_pistol_loss": "Round after a pistol loss",
+          "default_20s": "Default at 20 seconds", "fav_site_buy": "Favourite site by buy",
+          "op_holder": "Operator on the team"}
+
+
+def pick(v):
+    return int(np.argmax(v))  # first max = earliest class in fixed order
+
+
+def label(occ_counts, p_idx):
+    n = int(occ_counts.sum())
+    if n < 2:
+        return "not_tested"
+    top = occ_counts.max()
+    modal = np.flatnonzero(occ_counts == top)
+    if len(modal) > 1:
+        return "not_tested"
+    return "consistent" if int(modal[0]) == p_idx else "inconsistent"
+
+
+def review_lines(occ, burn):
+    out = []
+    for (typ, m, ctx), g in occ.groupby(["type", "map", "ctx"]):
+        classes = list(g.classes.iloc[0]); K = len(classes); ci = {c: i for i, c in enumerate(classes)}
+        allc = np.zeros(K); team = defaultdict(lambda: np.zeros(K))
+        for start, gs in g.sort_values("start").groupby("start", sort=True):
+            b = (allc + 1) / (allc.sum() + K)
+            for (tid, s), gt in gs.groupby(["team", "series"]):
+                tc = team[tid]; n = tc.sum()
+                if n < nf.MIN_HIST or s in burn:
+                    continue
+                p = (tc + nf.ALPHA * b) / (n + nf.ALPHA)
+                oc = np.zeros(K)
+                for y in gt.y:
+                    oc[ci[y]] += 1
+                ps, pl = pick(p), pick(b)
+                out.append({"type": typ, "map": m, "ctx": ctx, "team": tid, "series": s,
+                            "circuit": gt.circuit.iloc[0], "tie_sheet": bool((p == p.max()).sum() > 1),
+                            "tie_league": bool((b == b.max()).sum() > 1), "agree": ps == pl,
+                            "lab_s": label(oc, ps), "lab_l": label(oc, pl)})
+            for r in gs.itertuples():
+                allc[ci[r.y]] += 1; team[r.team][ci[r.y]] += 1
+    return pd.DataFrame(out)
+
+
+def compare(L):
+    T = L[L.lab_s != "not_tested"]
+    if not len(T):
+        return {"tested_lines": 0}
+    per = T.groupby("series").agg(n=("lab_s", "size"), cs=("lab_s", lambda x: int((x == "consistent").sum())),
+                                  cl=("lab_l", lambda x: int((x == "consistent").sum())),
+                                  ag=("agree", "sum"))
+    n, cs, cl = per.n.values, per.cs.values, per.cl.values
+    point = (cs.sum() - cl.sum()) / n.sum()
+    rng = np.random.default_rng(SEED_R); bs = []
+    for _ in range(nf.N_BOOT):
+        idx = rng.integers(0, len(per), len(per)); tot = n[idx].sum()
+        if tot > 0: bs.append((cs[idx].sum() - cl[idx].sum()) / tot)
+    ci = [float(np.quantile(bs, .025)), float(np.quantile(bs, .975))] if len(bs) >= nf.BOOT_FLOOR else None
+    return {"tested_lines": int(n.sum()), "series": int(len(per)), "consistent_sheet": int(cs.sum()),
+            "consistent_league": int(cl.sum()), "share_sheet": float(cs.sum() / n.sum()),
+            "share_league": float(cl.sum() / n.sum()), "diff": float(point), "ci95": ci, "valid_boot": len(bs),
+            "agreement_share": float(per.ag.sum() / n.sum()),
+            "all_lines": int(len(L)), "not_tested": int((L.lab_s == "not_tested").sum()),
+            "ties_sheet": int(L.tie_sheet.sum()), "ties_league": int(L.tie_league.sum())}
+
+
+def grade(ci):
+    if not ci: return "not_enough_data"
+    return "beats_league" if ci[0] > 0 else ("worse_than_league" if ci[1] < 0 else "no_better")
+
+
+def nice_class(c):
+    if c.startswith("S") and c[1:].isdigit(): return f"Site cluster {int(c[1:]) + 1}"
+    return {"none": "No plant", "even": "Even or no stack", "force": "Force buy", "save": "Save",
+            "op": "Operator", "no_op": "No Operator"}.get(c, c)
+
+
+def nice_ctx(typ, ctx):
+    if typ == "fav_site_buy": return f"Attack, {ctx} buy"
+    return {"atk": "Attack", "def": "Defense"}.get(ctx, ctx)
+
+
+def main():
+    os.makedirs(RES, exist_ok=True)
+    df, ser, n_burn = nf.load()
+    burn = set(df[df.burn].series)
+    bnp = df[df.burn & ~df.pistol]
+    cuts = list(np.quantile(bnp.atk_load.astype(float), [1 / 3, 2 / 3]))
+    key = {(r.game, r.round): r for r in df.itertuples()}
+    vals = []
+    for r in df[df.burn & df.pistol].itertuples():
+        loser = r.dfn if r.winner == r.atk else r.atk
+        nx = key.get((r.game, r.round + 1))
+        if nx is None: continue
+        if nx.atk == loser: vals.append(float(nx.atk_load))
+        elif nx.dfn == loser: vals.append(float(nx.dfn_load))
+    force_thr = float(np.median(vals))
+    km, _ = nf.sites(df)
+    occ = nf.build_occurrences(df, km, cuts, force_thr)
+
+    # reproducibility check + grades
+    E, hist_n = nf.score(occ, burn, alphas=(nf.ALPHA,))
+    ledger = {}
+    for typ in nf.TYPES:
+        Et = E[E.type == typ]
+        r = nf.bss_ci(Et, "team_a2")
+        r["matches_run_" + LEDGER_RUN] = round(r["bss"], 3) == LEDGER_REF[typ]
+        r["grade"] = grade(r["ci95"])
+        ledger[typ] = r
+
+    # comparison
+    L = review_lines(occ, burn)
+    c9s = set(df[df.atk.isin(nf.C9) | df.dfn.isin(nf.C9)].series)
+    comp = {t: compare(L[L.type == t]) for t in nf.TYPES}
+    comp_all = compare(L)
+    Lo = L[L.series.isin(c9s) & ~L.team.isin(nf.C9)]
+    comp_c9opp = {t: compare(Lo[Lo.type == t]) for t in nf.TYPES}
+
+    # example series choice
+    st = ser.set_index("series").start
+    c9_sorted = sorted(c9s, key=lambda s: st[s])
+    def scorable(s):
+        g = df[df.series == s]; opp = sorted((set(g.atk) | set(g.dfn)) - nf.C9)
+        opp = opp[0] if opp else None
+        o = occ[(occ.series == s) & (occ.team == opp)]
+        return opp, sum(1 for (t, m, c), go in o.groupby(["type", "map", "ctx"])
+                        if hist_n.get((t, opp, m, c, s), 0) >= nf.MIN_HIST and len(go) >= 2)
+    cand = [(s, *scorable(s)) for s in c9_sorted if s not in burn]
+    chosen = next((c for c in cand if c[2] >= 6), None)
+    fallback = chosen is None
+    if fallback and cand:
+        chosen = max(cand, key=lambda c: (c[2], -c9_sorted.index(c[0])))
+    s_ex, opp, n_scorable = chosen
+    g = df[df.series == s_ex]
+    c9_team = sorted((set(g.atk) | set(g.dfn)) & nf.C9)[0]
+    maps_played = sorted(g["map"].unique())
+    cutoff = st[s_ex]
+    prior = occ[occ.start < cutoff]
+    in_s = occ[(occ.series == s_ex) & (occ.team == opp)]
+    names = {}
+    with open(os.path.join(DATA, "meta", "teams.csv")) as f:
+        for row in csv.DictReader(f):
+            if row["title"] == "val": names[row["team_id"]] = row["name"]
+    srow = {}
+    with open(os.path.join(DATA, "val", "series.csv")) as f:
+        for row in csv.DictReader(f):
+            if row["series_id"] == s_ex: srow = row
+    ex_lines = []
+    for (typ, m, ctx), gp in prior[prior["map"].isin(maps_played)].groupby(["type", "map", "ctx"]):
+        classes = list(gp.classes.iloc[0]); K = len(classes); ci = {c: i for i, c in enumerate(classes)}
+        allc = np.zeros(K)
+        for y in gp.y: allc[ci[y]] += 1
+        tc = np.zeros(K)
+        for y in gp[gp.team == opp].y: tc[ci[y]] += 1
+        n = tc.sum()
+        if n < nf.MIN_HIST: continue
+        b = (allc + 1) / (allc.sum() + K); p = (tc + nf.ALPHA * b) / (n + nf.ALPHA)
+        oc = np.zeros(K)
+        for y in in_s[(in_s.type == typ) & (in_s["map"] == m) & (in_s.ctx == ctx)].y: oc[ci[y]] += 1
+        ps, pl = pick(p), pick(b)
+        ex_lines.append({"lineType": typ, "map": m.title(), "context": nice_ctx(typ, ctx),
+                         "classes": [nice_class(c) for c in classes],
+                         "history": {"n": int(n), "counts": [int(v) for v in tc]},
+                         "teamProb": [round(float(v), 3) for v in p], "leagueProb": [round(float(v), 3) for v in b],
+                         "sheetPick": nice_class(classes[ps]), "leaguePick": nice_class(classes[pl]),
+                         "inMatch": {"n": int(oc.sum()), "counts": [int(v) for v in oc]},
+                         "labelSheet": label(oc, ps), "labelLeague": label(oc, pl),
+                         "grade": ledger[typ]["grade"]})
+
+    cov_counts = [scorable(s)[1] for s in c9_sorted]
+    app = {"schemaVersion": "1", "kind": "noise-floor-aggregates", "synthetic": False,
+           "source": {"label": "Sky's The Limit 2026 GRID starter data, VALORANT, aggregates only",
+                      "note": "Walk-forward backtest over 817 valid series. Burn-in 20%. Team rates use a pseudo-count of 2 toward the map-wide all-team rate."},
+           "ledger": {"method": "Brier skill score of team history vs the map-wide all-team rate, walk-forward, series bootstrap 95% interval (2,000 reps).",
+                      "rows": [{"lineType": t, "label": LABELS[t], "evaluations": ledger[t]["n_eval"],
+                                "series": ledger[t]["n_series"], "bss": round(ledger[t]["bss"], 4),
+                                "ciLow": round(ledger[t]["ci95"][0], 4) if ledger[t]["ci95"] else 0.0,
+                                "ciHigh": round(ledger[t]["ci95"][1], 4) if ledger[t]["ci95"] else 0.0,
+                                "grade": ledger[t]["grade"]} for t in nf.TYPES]},
+           "coverage": {"seriesTotal": len(cov_counts), "seriesWithEnough": int(sum(c >= 3 for c in cov_counts)),
+                        "threshold": 3, "median": float(np.median(cov_counts))},
+           "example": {"matchLabel": f"{names.get(c9_team, 'Cloud9')} vs {names.get(opp, 'opponent')}",
+                       "date": cutoff[:10], "tournament": srow.get("event", ""),
+                       "teamScouted": names.get(opp, "opponent"), "teamPreparing": names.get(c9_team, "Cloud9"),
+                       "maps": [m.title() for m in maps_played], "lines": ex_lines},
+           "review": {"method": "Per line type, over all teams and scored series: share of tested lines where the sheet pick was the most common outcome, vs the league pick on the same rounds. Series bootstrap 95% interval on the difference (2,000 reps).",
+                      "rows": [{"lineType": t, "testedLines": comp[t].get("tested_lines", 0),
+                                "series": comp[t].get("series", 0),
+                                "consistentSheet": comp[t].get("consistent_sheet", 0),
+                                "consistentLeague": comp[t].get("consistent_league", 0),
+                                "shareSheet": round(comp[t].get("share_sheet", 0.0), 4),
+                                "shareLeague": round(comp[t].get("share_league", 0.0), 4),
+                                "diff": round(comp[t].get("diff", 0.0), 4),
+                                "ciLow": round(comp[t]["ci95"][0], 4) if comp[t].get("ci95") else 0.0,
+                                "ciHigh": round(comp[t]["ci95"][1], 4) if comp[t].get("ci95") else 0.0}
+                               for t in nf.TYPES]}}
+    internal = {"prereg": "PREREGISTRATION-review.md", "ledger_recompute": ledger, "comparison": comp,
+                "comparison_all_types": comp_all, "secondary_cloud9_opponents": comp_c9opp,
+                "example": {"series_id": s_ex, "fallback_used": fallback, "scorable_lines": n_scorable,
+                            "opponent_team_id": opp, "cloud9_team_id": c9_team, "n_lines_listed": len(ex_lines),
+                            "candidates_checked": [[c[0], c[2]] for c in cand[:10]]},
+                "n_review_lines": int(len(L))}
+    json.dump(internal, open(os.path.join(RES, "review_internal.json"), "w"), indent=2)
+    json.dump(app, open(os.path.join(RES, "aggregates.json"), "w"), indent=1)
+    print(json.dumps({"example": internal["example"], "all": comp_all}, default=str))
+
+
+if __name__ == "__main__":
+    main()
