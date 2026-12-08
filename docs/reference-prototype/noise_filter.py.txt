@@ -1,0 +1,202 @@
+# REFERENCE PROTOTYPE (spec for core/, not the shipped code).
+# Written during the private backtest phase with a general-purpose AI coding assistant.
+# Junie rebuilds this as the tested core/ package. Kept here so the port can be checked line by line.
+
+"""Scouting noise filter backtest per PREREGISTRATION-noise-filter.md. Aggregates only."""
+import json, os, pickle
+from collections import defaultdict
+import numpy as np, pandas as pd
+from sklearn.cluster import KMeans
+
+OUT = os.environ.get("RT_OUT", "../rt-out")
+RES = os.environ.get("RT_RESULTS", "results")
+SEED = 20261202
+N_BOOT = 2000
+BOOT_FLOOR = 1900
+MIN_HIST = 3
+ALPHA = 2.0
+RADIUS = 2500.0
+MIN_EVAL, MIN_SERIES = 100, 20
+THREE_SITE = {"haven", "lotus"}
+C9 = {"79", "3429"}
+TYPES = ["pistol_site", "after_pistol_loss", "default_20s", "fav_site_buy", "op_holder"]
+
+
+def load():
+    d = pickle.load(open(os.path.join(OUT, "lines_rounds.pkl"), "rb"))
+    df = pd.DataFrame(d["rows"])
+    df["atk"] = df.atk.astype(str); df["dfn"] = df.dfn.astype(str); df["winner"] = df.winner.astype(str)
+    ser = df.drop_duplicates("series")[["series", "start", "circuit"]].sort_values(["start", "series"])
+    n_burn = int(np.floor(0.2 * len(ser)))
+    burn = set(ser.series.iloc[:n_burn])
+    df["burn"] = df.series.isin(burn)
+    df["pistol"] = df["round"].isin([1, 13])
+    return df, ser, n_burn
+
+
+def sites(df):
+    labels, info = {}, {}
+    for m, g in df[df.plant.notna()].groupby("map"):
+        if len(g) < 100:
+            info[m] = {"excluded": True, "plants": int(len(g))}; continue
+        k = 3 if m in THREE_SITE else 2
+        P = np.array(list(g.plant))
+        km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(P)
+        labels[m] = km; info[m] = {"k": k, "plants": int(len(g))}
+    return labels, info
+
+
+def build_occurrences(df, km, cuts, force_thr):
+    occ = []  # (type, team, map, context, series, start, circuit, outcome, classes)
+    df = df[df["map"].isin(list(km))].copy()
+    def site_of(m, p):
+        return f"S{int(km[m].predict([list(p)])[0])}" if p is not None else "none"
+    sites_cls = {m: [f"S{i}" for i in range(km[m].n_clusters)] for m in km}
+    centres = {m: km[m].cluster_centers_ for m in km}
+    key = {(r.game, r.round): r for r in df.itertuples()}
+    for r in df.itertuples():
+        m = r.map; base = (r.series, r.start, r.circuit)
+        site = site_of(m, r.plant if isinstance(r.plant, tuple) else None)
+        if r.pistol:
+            occ.append(("pistol_site", r.atk, m, "atk", *base, site, tuple(sites_cls[m] + ["none"])))
+            loser, side_next = (r.dfn, None) if r.winner == r.atk else (r.atk, None)
+            nxt = key.get((r.game, r.round + 1))
+            if nxt is not None:
+                if nxt.atk == loser: load, side = nxt.atk_load, "atk"
+                elif nxt.dfn == loser: load, side = nxt.dfn_load, "def"
+                else: load = None
+                if load is not None:
+                    occ.append(("after_pistol_loss", loser, m, side, *base,
+                                "force" if float(load) >= force_thr else "save", ("force", "save")))
+            continue
+        # non-pistol
+        if r.def20 is not None and not r.ended_before_20 and len(r.def20) > 0:
+            D = np.array(r.def20)
+            cnt = [int((np.hypot(D[:, 0] - c[0], D[:, 1] - c[1]) <= RADIUS).sum()) for c in centres[m]]
+            mx = max(cnt)
+            out = "even" if mx == 0 or cnt.count(mx) > 1 else f"S{cnt.index(mx)}"
+            occ.append(("default_20s", r.dfn, m, "def", *base, out, tuple(sites_cls[m] + ["even"])))
+        v = float(r.atk_load)
+        bc = "low" if v <= cuts[0] else ("mid" if v <= cuts[1] else "high")
+        occ.append(("fav_site_buy", r.atk, m, bc, *base, site, tuple(sites_cls[m] + ["none"])))
+        occ.append(("op_holder", r.atk, m, "atk", *base, "op" if r.atk_op else "no_op", ("op", "no_op")))
+        occ.append(("op_holder", r.dfn, m, "def", *base, "op" if r.dfn_op else "no_op", ("op", "no_op")))
+    return pd.DataFrame(occ, columns=["type", "team", "map", "ctx", "series", "start", "circuit", "y", "classes"])
+
+
+def score(occ, burn, alphas=(ALPHA, 0.0, 10.0)):
+    """Walk-forward: counts strictly before each series' start. Returns eval rows."""
+    rows = []
+    hist_n = {}  # for coverage: (type, team, map, ctx, series) -> n_hist before cutoff
+    for (typ, m, ctx), g in occ.groupby(["type", "map", "ctx"]):
+        classes = list(g.classes.iloc[0]); K = len(classes); ci = {c: i for i, c in enumerate(classes)}
+        allc = np.zeros(K); team = defaultdict(lambda: np.zeros(K))
+        for start, gs in g.sort_values("start").groupby("start", sort=True):
+            # evaluate everything at this start using counts before it
+            N = allc.sum(); b = (allc + 1) / (N + K)
+            for tid, gt in gs.groupby("team"):
+                tc = team[tid]; n = tc.sum()
+                for s in gt.series.unique():
+                    hist_n[(typ, tid, m, ctx, s)] = int(n)
+                if n < MIN_HIST:
+                    continue
+                for r in gt.itertuples():
+                    if r.series in burn:
+                        continue
+                    y = np.zeros(K); y[ci[r.y]] = 1
+                    bb = float(((b - y) ** 2).sum())
+                    rec = {"type": typ, "series": r.series, "circuit": r.circuit, "team": tid, "base": bb}
+                    for a in alphas:
+                        p = (tc + a * b) / (n + a)
+                        rec[f"team_a{a:g}"] = float(((p - y) ** 2).sum())
+                    rows.append(rec)
+            for r in gs.itertuples():
+                allc[ci[r.y]] += 1; team[r.team][ci[r.y]] += 1
+    return pd.DataFrame(rows), hist_n
+
+
+def bss_ci(E, col, rng_seed=SEED):
+    per = E.groupby("series").agg(t=(col, "sum"), b=("base", "sum"))
+    t, b = per.t.values, per.b.values
+    point = 1 - t.sum() / b.sum()
+    rng = np.random.default_rng(rng_seed); n = len(per); bs = []
+    for _ in range(N_BOOT):
+        idx = rng.integers(0, n, n); bsum = b[idx].sum()
+        if bsum > 0: bs.append(1 - t[idx].sum() / bsum)
+    ci = [float(np.quantile(bs, .025)), float(np.quantile(bs, .975))] if len(bs) >= BOOT_FLOOR else None
+    return {"bss": float(point), "ci95": ci, "valid_boot": len(bs), "n_eval": int(len(E)), "n_series": int(n)}
+
+
+def main():
+    os.makedirs(RES, exist_ok=True)
+    df, ser, n_burn = load()
+    burn = set(df[df.burn].series)
+    bnp = df[df.burn & ~df.pistol]
+    cuts = list(np.quantile(bnp.atk_load.astype(float), [1 / 3, 2 / 3]))
+    # force threshold from burn-in pistol losers' next-round loadout
+    key = {(r.game, r.round): r for r in df.itertuples()}
+    vals = []
+    for r in df[df.burn & df.pistol].itertuples():
+        loser = r.dfn if r.winner == r.atk else r.atk
+        nx = key.get((r.game, r.round + 1))
+        if nx is None: continue
+        if nx.atk == loser: vals.append(float(nx.atk_load))
+        elif nx.dfn == loser: vals.append(float(nx.dfn_load))
+    force_thr = float(np.median(vals))
+    km, site_info = sites(df)
+    occ = build_occurrences(df, km, cuts, force_thr)
+    E, hist_n = score(occ, burn)
+    out = {"prereg": "PREREGISTRATION-noise-filter.md", "n_series": int(len(ser)), "n_burn_series": n_burn,
+           "n_rounds": int(len(df)), "buy_tertile_cuts": [float(c) for c in cuts], "force_threshold": force_thr,
+           "sites": site_info, "occurrences_by_type": occ.groupby("type").size().to_dict(), "types": {}}
+    primary_hits = []
+    for typ in TYPES:
+        Et = E[E.type == typ]
+        res = {"n_eval": int(len(Et)), "n_series": int(Et.series.nunique()) if len(Et) else 0}
+        if len(Et):
+            res["primary_alpha2"] = bss_ci(Et, "team_a2")
+            res["raw_alpha0"] = bss_ci(Et, "team_a0")
+            res["alpha10"] = bss_ci(Et, "team_a10")
+            for c in ("VCT", "GC"):
+                Ec = Et[Et.circuit == c]
+                if Ec.series.nunique() >= 2: res[f"circuit_{c}_alpha2"] = bss_ci(Ec, "team_a2")
+            c9s = set(df[df.atk.isin(C9) | df.dfn.isin(C9)].series)
+            Eo = Et[Et.series.isin(c9s) & ~Et.team.isin(C9)]
+            if Eo.series.nunique() >= 2: res["cloud9_opponents_alpha2"] = bss_ci(Eo, "team_a2")
+        eligible = res["n_eval"] >= MIN_EVAL and res["n_series"] >= MIN_SERIES
+        res["eligible"] = bool(eligible)
+        p = res.get("primary_alpha2")
+        res["passes_primary"] = bool(eligible and p and p["ci95"] and p["bss"] > 0 and p["ci95"][0] > 0)
+        if res["passes_primary"]: primary_hits.append(typ)
+        out["types"][typ] = res
+    # coverage over the 28 Cloud9 series
+    c9_series = sorted(set(df[df.atk.isin(C9) | df.dfn.isin(C9)].series), key=lambda s: ser.set_index("series").start[s])
+    cov = []
+    for s in c9_series:
+        g = df[df.series == s]
+        opp = (set(g.atk) | set(g.dfn)) - C9
+        opp = sorted(opp)[0] if opp else None
+        o = occ[(occ.series == s) & (occ.team == opp)]
+        lines = 0; detail = defaultdict(int)
+        for (typ, m, ctx), go in o.groupby(["type", "map", "ctx"]):
+            if hist_n.get((typ, opp, m, ctx, s), 0) >= MIN_HIST and len(go) >= 2:
+                lines += 1; detail[typ] += 1
+        cov.append({"series": s, "scorable_lines": lines, "by_type": dict(detail)})
+    share = float(np.mean([c["scorable_lines"] >= 3 for c in cov])) if cov else 0.0
+    out["coverage"] = {"n_cloud9_series": len(cov), "share_with_3plus": share,
+                       "median_scorable_lines": float(np.median([c["scorable_lines"] for c in cov])) if cov else 0,
+                       "per_series_counts": [c["scorable_lines"] for c in cov],
+                       "by_type_series_with_any": {t: int(sum(1 for c in cov if c["by_type"].get(t))) for t in TYPES}}
+    primary = len(primary_hits) > 0
+    coverage = share >= 0.60
+    out["PRIMARY"] = {"pass": primary, "types_passing": primary_hits}
+    out["COVERAGE"] = {"pass": coverage}
+    out["OUTCOME"] = ("GO" if primary and coverage else
+                      "SHIP LEDGER WITH BEST HONEST CLOUD9 EXAMPLE" if primary else
+                      "PRAVINRAJ CHOOSES: 'most scouting lines are noise' result or a plain prep sheet")
+    json.dump(out, open(os.path.join(RES, "noise_filter.json"), "w"), indent=2)
+    print(json.dumps({"OUTCOME": out["OUTCOME"]}))
+
+
+if __name__ == "__main__":
+    main()

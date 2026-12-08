@@ -1,0 +1,125 @@
+# REFERENCE PROTOTYPE (spec for core/, not the shipped code).
+# Written during the private backtest phase with a general-purpose AI coding assistant.
+# Junie rebuilds this as the tested core/ package. Kept here so the port can be checked line by line.
+
+"""Per-round extract for the noise-filter backtest. Output stays outside the repo."""
+import csv, os, pickle, sys
+from multiprocessing import Pool
+sys.path.insert(0, os.path.dirname(__file__))
+from extract import DATA, OUT, read, ts, current_game
+
+SNAP_T = 20.0
+
+
+def team_info(g):
+    out = {}
+    for tm in g.get("teams") or []:
+        players = tm.get("players") or []
+        op = any(any((it.get("id") == "operator") for it in ((p.get("inventory") or {}).get("items") or []))
+                 for p in players)
+        out[tm.get("side")] = {"id": tm.get("id"), "load": tm.get("loadoutValue"), "op": op,
+                               "pids": [p["id"] for p in players]}
+    return out
+
+
+def positions(g):
+    pos, alive = {}, {}
+    for tm in g.get("teams") or []:
+        for p in tm.get("players") or []:
+            xy = p.get("position")
+            if xy and xy.get("x") is not None:
+                pos[p["id"]] = (float(xy["x"]), float(xy["y"]))
+            if "alive" in p:
+                alive[p["id"]] = bool(p["alive"])
+    return pos, alive
+
+
+def extract_series(args):
+    sid, valid_games = args
+    path = os.path.join(DATA, "val", f"events_{sid}_grid.jsonl.zst")
+    rounds, rolled, maps = {}, set(), {}
+    cur = None
+    for env in read(path):
+        t_env = ts(env["occurredAt"])
+        for e in env["events"]:
+            typ = e["type"]
+            if typ == "series-!started-game":
+                rolled.add((e.get("target") or {}).get("id")); continue
+            g = current_game(e); gid = g.get("id")
+            if g.get("map") and gid:
+                maps[gid] = (g["map"].get("name") or "").lower()
+            if typ == "game-started-round":
+                seq = int(((e.get("target") or {}).get("id") or "round-0").split("-")[-1])
+                cur = {"series": sid, "game": gid, "round": seq, "freeze_end": None, "teams": None,
+                       "plant": None, "winner": None, "def20": None, "ended_before_20": False,
+                       "_pos": {}, "_alive": {}}
+                rounds[(gid, seq)] = cur; continue
+            if cur is None or gid != cur["game"]:
+                continue
+            if typ == "round-ended-freezetime" and e.get("includesFullState"):
+                cur["freeze_end"] = t_env
+                cur["teams"] = team_info(g)
+                cur["_pos"], cur["_alive"] = positions(g)
+                continue
+            fe = cur["freeze_end"]
+            if fe is not None and cur["def20"] is None and not cur["ended_before_20"]:
+                rel = t_env - fe
+                if rel >= SNAP_T:
+                    d = cur["teams"].get("defender") or {}
+                    cur["def20"] = [cur["_pos"][p] for p in d.get("pids", [])
+                                    if p in cur["_pos"] and cur["_alive"].get(p, True)]
+                else:
+                    p, a = positions(g)
+                    cur["_pos"].update(p); cur["_alive"].update(a)
+            if typ == "player-completed-plantBomb" and cur["plant"] is None:
+                st = (e.get("actor") or {}).get("state") or {}
+                xy = (st.get("game") or {}).get("position") or st.get("position")
+                if xy and xy.get("x") is not None:
+                    cur["plant"] = (float(xy["x"]), float(xy["y"]))
+            elif typ == "team-won-round":
+                cur["winner"] = (e.get("actor") or {}).get("id")
+                if cur["def20"] is None and fe is not None and t_env - fe < SNAP_T:
+                    cur["ended_before_20"] = True
+    out = []
+    for (gid, seq), r in rounds.items():
+        if gid in rolled or gid not in valid_games or r["freeze_end"] is None or not r["teams"]:
+            continue
+        a, d = r["teams"].get("attacker"), r["teams"].get("defender")
+        if not a or not d or not r["winner"]:
+            continue
+        out.append({"series": sid, "game": gid, "round": seq, "map": maps.get(gid, ""),
+                    "atk": a["id"], "dfn": d["id"], "atk_load": a["load"], "dfn_load": d["load"],
+                    "atk_op": a["op"], "dfn_op": d["op"], "plant": r["plant"], "winner": r["winner"],
+                    "def20": r["def20"], "ended_before_20": r["ended_before_20"]})
+    return out
+
+
+def main():
+    limit = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    valid = {}
+    with open(os.path.join(DATA, "meta", "games.csv")) as f:
+        for row in csv.DictReader(f):
+            if row["title"] == "val" and row["session_valid"] == "True":
+                valid.setdefault(row["series_id"], set()).add(row["game_id"])
+    meta = {}
+    with open(os.path.join(DATA, "val", "series.csv")) as f:
+        for row in csv.DictReader(f):
+            meta[row["series_id"]] = row
+    sids = sorted([s for s in meta if s in valid], key=lambda s: meta[s]["scheduled_start"])
+    if limit:
+        sids = sids[:limit]
+    with Pool(int(os.environ.get("RT_WORKERS", os.cpu_count() or 2))) as pool:
+        res = pool.map(extract_series, [(s, valid[s]) for s in sids], chunksize=2)
+    rows = [r for chunk in res for r in chunk]
+    for r in rows:
+        m = meta[r["series"]]
+        r["start"] = m["scheduled_start"]
+        r["circuit"] = "GC" if "Game Changers" in m["event"] else "VCT"
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "lines_rounds.pkl"), "wb") as f:
+        pickle.dump({"rows": rows, "n_series": len(sids)}, f)
+    print(f"series={len(sids)} rounds={len(rows)}")
+
+
+if __name__ == "__main__":
+    main()

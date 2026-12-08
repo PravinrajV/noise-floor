@@ -1,0 +1,140 @@
+# REFERENCE PROTOTYPE (spec for core/, not the shipped code).
+# Written during the private backtest phase with a general-purpose AI coding assistant.
+# Junie rebuilds this as the tested core/ package. Kept here so the port can be checked line by line.
+
+"""Stream GRID VALORANT feeds into per-round records. Output stays outside the repo."""
+import csv, io, json, os, pickle, sys
+from datetime import datetime
+from multiprocessing import Pool
+import zstandard
+
+DATA = os.environ.get("STL_DATA_DIR", "../stl-hackathon-2026-grid-starter")
+OUT = os.environ.get("RT_OUT", "../rt-out")
+
+
+def ts(s):
+    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+
+
+def read(path):
+    with open(path, "rb") as f:
+        r = io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(f), encoding="utf8")
+        for line in r:
+            yield json.loads(line)
+
+
+def pos(obj):
+    st = (obj or {}).get("state") or {}
+    p = (st.get("game") or {}).get("position") or st.get("position")
+    return (p["x"], p["y"]) if p and "x" in p else None
+
+
+def side(obj):
+    return ((obj or {}).get("state") or {}).get("side")
+
+
+def current_game(e):
+    gs = (e.get("seriesStateDelta") or {}).get("games") or []
+    gid = gs[-1].get("id") if gs else None
+    full = (e.get("seriesState") or {}).get("games") or []
+    for g in full:
+        if g.get("id") == gid:
+            return g
+    if gs:
+        return gs[-1]
+    return full[-1] if full else {}
+
+
+def extract_series(args):
+    sid, valid_games = args
+    path = os.path.join(DATA, "val", f"events_{sid}_grid.jsonl.zst")
+    rounds, rolled, maps = {}, set(), {}
+    cur = None
+    for env in read(path):
+        t_env = ts(env["occurredAt"])
+        for e in env["events"]:
+            typ = e["type"]
+            g = current_game(e)
+            gid = g.get("id")
+            if typ == "series-!started-game":
+                rolled.add((e.get("target") or {}).get("id"))
+                continue
+            if g.get("map") and gid:
+                maps[gid] = (g["map"].get("name") or "").lower()
+            if typ == "game-started-round":
+                seq = int(((e.get("target") or {}).get("id") or "round-0").split("-")[-1])
+                cur = {"series": sid, "game": gid, "round": seq, "casts": [], "kills": [],
+                       "plant": None, "winner": None, "freeze_end": None,
+                       "atk": None, "dfn": None, "atk_load": None, "dfn_load": None}
+                rounds[(gid, seq)] = cur
+                continue
+            if cur is None or gid != cur["game"]:
+                continue
+            if typ == "round-ended-freezetime" and e.get("includesFullState"):
+                cur["freeze_end"] = t_env
+                for tm in g.get("teams") or []:
+                    if tm.get("side") == "attacker":
+                        cur["atk"], cur["atk_load"] = tm.get("id"), tm.get("loadoutValue")
+                    elif tm.get("side") == "defender":
+                        cur["dfn"], cur["dfn_load"] = tm.get("id"), tm.get("loadoutValue")
+            elif typ == "player-used-ability" and side(e.get("actor")) == "attacker":
+                p = pos(e.get("actor"))
+                if p:
+                    cur["casts"].append((t_env, p[0], p[1]))
+            elif typ == "player-killed-player":
+                p = pos(e.get("target")) or pos(e.get("actor"))
+                cur["kills"].append((t_env, p[0] if p else None, p[1] if p else None))
+            elif typ == "player-completed-plantBomb":
+                p = pos(e.get("actor"))
+                if p and cur["plant"] is None:
+                    cur["plant"] = (t_env, p[0], p[1])
+            elif typ == "team-won-round":
+                cur["winner"] = (e.get("actor") or {}).get("id")
+    out = []
+    for (gid, seq), r in rounds.items():
+        if gid in rolled or gid not in valid_games or r["freeze_end"] is None:
+            continue
+        if not r["atk"] or not r["winner"]:
+            continue
+        t0 = r["freeze_end"]
+        r["map"] = maps.get(gid, "")
+        r["atk_win"] = int(r["winner"] == r["atk"])
+        r["casts"] = [(max(0.0, t - t0), x, y) for t, x, y in r["casts"] if t - t0 <= 100]
+        r["kills"] = [(t - t0, x, y) for t, x, y in r["kills"] if t >= t0]
+        r["first_contact"] = min((k[0] for k in r["kills"]), default=None)
+        if r["plant"]:
+            r["plant"] = (r["plant"][0] - t0, r["plant"][1], r["plant"][2])
+        out.append(r)
+    return out
+
+
+def main():
+    limit = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    valid = {}
+    with open(os.path.join(DATA, "meta", "games.csv")) as f:
+        for row in csv.DictReader(f):
+            if row["title"] == "val" and row["session_valid"] == "True":
+                valid.setdefault(row["series_id"], set()).add(row["game_id"])
+    meta = {}
+    with open(os.path.join(DATA, "val", "series.csv")) as f:
+        for row in csv.DictReader(f):
+            meta[row["series_id"]] = row
+    sids = [s for s in meta if s in valid]
+    sids.sort(key=lambda s: meta[s]["scheduled_start"])
+    if limit:
+        sids = sids[:limit]
+    with Pool(int(os.environ.get("RT_WORKERS", os.cpu_count() or 2))) as pool:
+        res = pool.map(extract_series, [(s, valid[s]) for s in sids], chunksize=4)
+    rows = [r for chunk in res for r in chunk]
+    for r in rows:
+        m = meta[r["series"]]
+        r["start"] = m["scheduled_start"]
+        r["circuit"] = "GC" if "Game Changers" in m["event"] else "VCT"
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "rounds.pkl"), "wb") as f:
+        pickle.dump(rows, f)
+    print(f"series={len(sids)} rounds={len(rows)}")
+
+
+if __name__ == "__main__":
+    main()
