@@ -81,7 +81,7 @@ def build_export(evaluations, review_lines, coverage, example, example_internal,
     count_text = str(series_count) if series_count is not None else "available"
     aggregates = {
         "schemaVersion": "1", "kind": "noise-floor-aggregates", "synthetic": synthetic,
-        "source": {"label": "VALORANT starter data, aggregates only",
+        "source": {"label": "Sky's The Limit 2026 GRID starter data, VALORANT, aggregates only",
                    "note": f"Walk-forward backtest over {count_text} valid series. Burn-in 20%. "
                            "Team rates use a pseudo-count of 2 toward the map-wide all-team rate."},
         "ledger": {"method": "Brier skill score of team history vs the map-wide all-team rate, "
