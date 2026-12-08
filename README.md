@@ -6,6 +6,10 @@ Noise Floor is a prep and review tool for VALORANT coaches. It takes the kinds o
 
 Built by Pravinraj Vincent, independent developer, for the Cloud9 x JetBrains "Sky's The Limit" 2026 hackathon (Category 1, VALORANT).
 
+- **Live demo:** https://pravinrajv.github.io/noise-floor/ (add `#/sheet?demo=1` to see the prep sheet with simulated coach choices)
+- **Demo video:** [YouTube link to be added]
+- **Code:** https://github.com/PravinrajV/noise-floor
+
 ## What it found
 The test was written down before it ran, then run once on 817 series and 40,595 rounds of 2025 to 2026 VALORANT data from the hackathon's GRID starter repo. Every forecast uses only a team's earlier games.
 
