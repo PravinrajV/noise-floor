@@ -56,16 +56,18 @@ function MatchChoicesProvider({
     isDemo ? buildDemoChoices(lines) : readStoredChoices(storageKey),
   )
 
+  // Demo choices are simulated and live in memory only, so they never show up later as
+  // if a visitor had made them.
   useEffect(() => {
-    writeStoredChoices(storageKey, choices)
-  }, [storageKey, choices])
+    if (!isDemo) writeStoredChoices(storageKey, choices)
+  }, [storageKey, choices, isDemo])
 
   const setChoice = useCallback((key: string, choice: Choice) => {
     setChoices((prev) => ({ ...prev, [key]: choice }))
   }, [])
 
   const resetChoices = useCallback(() => {
-    writeStoredChoices(storageKey, {})
+    if (!isDemo) writeStoredChoices(storageKey, {})
     setChoices({})
     const params = new URLSearchParams(location.search)
     if (params.has('demo')) {
@@ -76,12 +78,12 @@ function MatchChoicesProvider({
         { replace: true },
       )
     }
-  }, [storageKey, location.pathname, location.search, navigate])
+  }, [storageKey, isDemo, location.pathname, location.search, navigate])
 
   const hasChoices = Object.keys(choices).length > 0
 
   return (
-    <ChoicesContext.Provider value={{ choices, hasChoices, setChoice, resetChoices }}>
+    <ChoicesContext.Provider value={{ choices, hasChoices, isDemo, setChoice, resetChoices }}>
       {children}
     </ChoicesContext.Provider>
   )

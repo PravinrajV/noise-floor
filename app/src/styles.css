@@ -432,6 +432,19 @@ summary {
   font-weight: 600;
 }
 
+.choices-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid #c9ced6;
+  border-radius: 0.375rem;
+}
+
 .reset-button {
   padding: 0.3rem 0.75rem;
   font: inherit;
@@ -568,6 +581,10 @@ summary {
   .skip-link,
   .print-button,
   .reset-button {
+    display: none;
+  }
+
+  .choices-bar {
     display: none;
   }
 

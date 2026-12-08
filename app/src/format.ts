@@ -25,12 +25,12 @@ export function lineKey(line: Pick<ExampleLine, 'map' | 'lineType' | 'context'>)
   return `${line.map}::${line.lineType}::${line.context}`
 }
 
-export function pctNumber(p: number): string {
-  return (p * 100).toFixed(0)
+export function pctNumber(p: number, digits = 0): string {
+  return (p * 100).toFixed(digits)
 }
 
-export function pct(p: number | undefined): string {
-  return p === undefined ? 'n/a' : `${pctNumber(p)}%`
+export function pct(p: number | undefined, digits = 0): string {
+  return p === undefined ? 'n/a' : `${pctNumber(p, digits)}%`
 }
 
 export function signedPoints(n: number): string {

@@ -55,9 +55,18 @@ describe('routes', () => {
     expect(keepButtons.length).toBeGreaterThan(0)
     fireEvent.click(keepButtons[0])
     expect(keepButtons[0]).toHaveAttribute('aria-pressed', 'true')
-    expect(
-      screen.getByText('Coach choices on this page are simulated for the demo. No coach made them.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Your keep and drop choices are saved in this browser only.')).toBeInTheDocument()
+    expect(screen.queryByText(/Coach choices on this page are simulated/)).not.toBeInTheDocument()
+  })
+
+  it('never stores demo choices, so a later plain visit has no choices or banner', () => {
+    const first = renderAt('/sheet?demo=1')
+    expect(screen.getByText(/Coach choices on this page are simulated/)).toBeInTheDocument()
+    first.unmount()
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith('noise-floor:choices:'))).toEqual([])
+    renderAt('/sheet')
+    expect(screen.queryByText(/Coach choices on this page are simulated/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/saved in this browser/)).not.toBeInTheDocument()
   })
 
   it('lists a map with no lines and shows the no-history note', () => {
@@ -116,7 +125,7 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument()
     expect(
       screen.getByText(
-        /Across 5,000 tested lines, the sheet's pick was the match's most common outcome 61% of the time\. A plain league-average guess managed 63%\./,
+        /Across 5,000 tested lines, the sheet's pick was the match's most common outcome 61.0% of the time\. A plain league-average guess managed 63.0%\./,
       ),
     ).toBeInTheDocument()
     const row = screen.getByRole('row', { name: /Pistol round site/ })

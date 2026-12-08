@@ -8,6 +8,7 @@ export type ChoicesMap = Record<string, Choice>
 export interface ChoicesContextValue {
   choices: ChoicesMap
   hasChoices: boolean
+  isDemo: boolean
   setChoice: (key: string, choice: Choice) => void
   resetChoices: () => void
 }
@@ -17,6 +18,7 @@ const noop = () => {}
 export const ChoicesContext = createContext<ChoicesContextValue>({
   choices: {},
   hasChoices: false,
+  isDemo: false,
   setChoice: noop,
   resetChoices: noop,
 })

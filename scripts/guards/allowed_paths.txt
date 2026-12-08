@@ -5,6 +5,7 @@ AI_SHOWCASE.md
 .gitignore
 .gitattributes
 .editorconfig
+.nvmrc
 package.json
 package-lock.json
 pnpm-lock.yaml

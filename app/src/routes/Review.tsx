@@ -8,7 +8,6 @@ import {
   groupByMap,
   lineKey,
   pct,
-  signed,
   signedPoints,
 } from '../format'
 
@@ -31,8 +30,8 @@ export function Review() {
               {review.overall && (
                 <p className="review-overall">
                   Across {formatCount(review.overall.testedLines)} tested lines, the sheet&apos;s pick was the
-                  match&apos;s most common outcome {pct(review.overall.shareSheet)} of the time. A plain
-                  league-average guess managed {pct(review.overall.shareLeague)}. Difference:{' '}
+                  match&apos;s most common outcome {pct(review.overall.shareSheet, 1)} of the time. A plain
+                  league-average guess managed {pct(review.overall.shareLeague, 1)}. Difference:{' '}
                   {signedPoints(review.overall.diff)} points ({signedPoints(review.overall.ciLow)} to{' '}
                   {signedPoints(review.overall.ciHigh)}).
                 </p>
@@ -47,7 +46,7 @@ export function Review() {
                       <th scope="col">Line</th>
                       <th scope="col" className="num">Sheet</th>
                       <th scope="col" className="num">League guess</th>
-                      <th scope="col" className="num">Difference (interval)</th>
+                      <th scope="col" className="num">Difference, points (interval)</th>
                       <th scope="col" className="num">Tested lines</th>
                     </tr>
                   </thead>
@@ -64,9 +63,9 @@ export function Review() {
                             <td className="num">{pct(row.shareSheet)}</td>
                             <td className="num">{pct(row.shareLeague)}</td>
                             <td className="num">
-                              {signed(row.diff)}{' '}
+                              {signedPoints(row.diff)}{' '}
                               <span className="muted">
-                                ({signed(row.ciLow)} to {signed(row.ciHigh)})
+                                ({signedPoints(row.ciLow)} to {signedPoints(row.ciHigh)})
                               </span>
                             </td>
                             <td className="num">{formatCount(row.testedLines)}</td>
