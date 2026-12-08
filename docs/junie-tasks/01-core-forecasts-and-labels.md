@@ -27,9 +27,3 @@ You're building the analysis core of Noise Floor as a Python package in `core/`.
 - `bash scripts/guards/run_all.sh` passes.
 - You commit with a clear message (author is already configured). Don't push.
 - Your final summary lists files, test count, and anything you weren't sure about.
-
-## Results
-- Added `core/pyproject.toml`, `core/.gitignore`, `core/noise_floor/{__init__,forecast,labels,stats}.py`, and `core/tests/{test_forecast,test_labels,test_stats}.py`.
-- Core tests: 30 passed, 10 subtests passed. Existing repository tests: 5 passed.
-- A zero denominator has an undefined point estimate, represented as `None`; the brief does not specify that edge case. Bootstrap arrays are sampled as supplied, including zero-contribution series.
-- The local forbidden-term list was unavailable, so that part of the guard could not be checked locally.
