@@ -1,0 +1,470 @@
+{
+  "schemaVersion": "1",
+  "kind": "noise-floor-aggregates",
+  "synthetic": false,
+  "source": {
+    "label": "Sky's The Limit 2026 GRID starter data, VALORANT, aggregates only",
+    "note": "Walk-forward backtest over 817 valid series. Burn-in 20%. Team rates use a pseudo-count of 2 toward the map-wide all-team rate."
+  },
+  "ledger": {
+    "method": "Brier skill score of team history vs the map-wide all-team rate, walk-forward, series bootstrap 95% interval (2,000 reps).",
+    "rows": [
+      {
+        "lineType": "pistol_site",
+        "label": "Pistol round site",
+        "evaluations": 1397,
+        "series": 511,
+        "bss": -0.08959,
+        "ciLow": -0.1134,
+        "ciHigh": -0.067232,
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "after_pistol_loss",
+        "label": "Round after a pistol loss",
+        "evaluations": 651,
+        "series": 333,
+        "bss": 0.051091,
+        "ciLow": -0.013759,
+        "ciHigh": 0.112516,
+        "grade": "no_better"
+      },
+      {
+        "lineType": "default_20s",
+        "label": "Default at 20 seconds",
+        "evaluations": 22310,
+        "series": 627,
+        "bss": -0.035053,
+        "ciLow": -0.039747,
+        "ciHigh": -0.03043,
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "fav_site_buy",
+        "label": "Favourite site by buy",
+        "evaluations": 19761,
+        "series": 623,
+        "bss": -0.058681,
+        "ciLow": -0.064821,
+        "ciHigh": -0.05288,
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "op_holder",
+        "label": "Operator on the team",
+        "evaluations": 45141,
+        "series": 628,
+        "bss": -0.006544,
+        "ciLow": -0.02255,
+        "ciHigh": 0.009266,
+        "grade": "no_better"
+      }
+    ]
+  },
+  "coverage": {
+    "seriesTotal": 28,
+    "seriesWithEnough": 21,
+    "threshold": 3,
+    "median": 6.5
+  },
+  "example": {
+    "matchLabel": "Cloud9 vs Sentinels",
+    "date": "2025-04-25",
+    "tournament": "VCT Americas - Stage 1 2025",
+    "teamScouted": "Sentinels",
+    "teamPreparing": "Cloud9",
+    "maps": [
+      "Ascent",
+      "Pearl"
+    ],
+    "lines": [
+      {
+        "lineType": "after_pistol_loss",
+        "map": "Pearl",
+        "context": "Defense",
+        "classes": [
+          "Force buy",
+          "Save"
+        ],
+        "history": {
+          "n": 4,
+          "counts": [
+            0,
+            4
+          ]
+        },
+        "teamProb": [
+          0.090278,
+          0.909722
+        ],
+        "leagueProb": [
+          0.270833,
+          0.729167
+        ],
+        "sheetPick": "Save",
+        "leaguePick": "Save",
+        "inMatch": {
+          "n": 1,
+          "counts": [
+            0,
+            1
+          ]
+        },
+        "labelSheet": "not_tested",
+        "labelLeague": "not_tested",
+        "grade": "no_better"
+      },
+      {
+        "lineType": "default_20s",
+        "map": "Pearl",
+        "context": "Defense",
+        "classes": [
+          "Site cluster 1",
+          "Site cluster 2",
+          "Even or no stack"
+        ],
+        "history": {
+          "n": 83,
+          "counts": [
+            26,
+            32,
+            25
+          ]
+        },
+        "teamProb": [
+          0.31216,
+          0.386263,
+          0.301576
+        ],
+        "leagueProb": [
+          0.266819,
+          0.416192,
+          0.31699
+        ],
+        "sheetPick": "Site cluster 2",
+        "leaguePick": "Site cluster 2",
+        "inMatch": {
+          "n": 9,
+          "counts": [
+            3,
+            4,
+            2
+          ]
+        },
+        "labelSheet": "consistent",
+        "labelLeague": "consistent",
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "fav_site_buy",
+        "map": "Pearl",
+        "context": "Attack, high buy",
+        "classes": [
+          "Site cluster 1",
+          "Site cluster 2",
+          "No plant"
+        ],
+        "history": {
+          "n": 7,
+          "counts": [
+            3,
+            2,
+            2
+          ]
+        },
+        "teamProb": [
+          0.418729,
+          0.306647,
+          0.274624
+        ],
+        "leagueProb": [
+          0.384279,
+          0.379913,
+          0.235808
+        ],
+        "sheetPick": "Site cluster 1",
+        "leaguePick": "Site cluster 1",
+        "inMatch": {
+          "n": 5,
+          "counts": [
+            1,
+            3,
+            1
+          ]
+        },
+        "labelSheet": "inconsistent",
+        "labelLeague": "inconsistent",
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "fav_site_buy",
+        "map": "Pearl",
+        "context": "Attack, low buy",
+        "classes": [
+          "Site cluster 1",
+          "Site cluster 2",
+          "No plant"
+        ],
+        "history": {
+          "n": 34,
+          "counts": [
+            10,
+            16,
+            8
+          ]
+        },
+        "teamProb": [
+          0.292728,
+          0.463271,
+          0.244001
+        ],
+        "leagueProb": [
+          0.269103,
+          0.33887,
+          0.392027
+        ],
+        "sheetPick": "Site cluster 2",
+        "leaguePick": "No plant",
+        "inMatch": {
+          "n": 3,
+          "counts": [
+            2,
+            1,
+            0
+          ]
+        },
+        "labelSheet": "inconsistent",
+        "labelLeague": "inconsistent",
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "fav_site_buy",
+        "map": "Pearl",
+        "context": "Attack, mid buy",
+        "classes": [
+          "Site cluster 1",
+          "Site cluster 2",
+          "No plant"
+        ],
+        "history": {
+          "n": 42,
+          "counts": [
+            15,
+            20,
+            7
+          ]
+        },
+        "teamProb": [
+          0.357891,
+          0.472549,
+          0.169561
+        ],
+        "leagueProb": [
+          0.373596,
+          0.396067,
+          0.230337
+        ],
+        "sheetPick": "Site cluster 2",
+        "leaguePick": "Site cluster 2",
+        "inMatch": {
+          "n": 3,
+          "counts": [
+            2,
+            1,
+            0
+          ]
+        },
+        "labelSheet": "inconsistent",
+        "labelLeague": "inconsistent",
+        "grade": "worse_than_league"
+      },
+      {
+        "lineType": "op_holder",
+        "map": "Pearl",
+        "context": "Attack",
+        "classes": [
+          "Operator",
+          "No Operator"
+        ],
+        "history": {
+          "n": 83,
+          "counts": [
+            0,
+            83
+          ]
+        },
+        "teamProb": [
+          0.001098,
+          0.998902
+        ],
+        "leagueProb": [
+          0.046644,
+          0.953356
+        ],
+        "sheetPick": "No Operator",
+        "leaguePick": "No Operator",
+        "inMatch": {
+          "n": 11,
+          "counts": [
+            0,
+            11
+          ]
+        },
+        "labelSheet": "consistent",
+        "labelLeague": "consistent",
+        "grade": "no_better"
+      },
+      {
+        "lineType": "op_holder",
+        "map": "Pearl",
+        "context": "Defense",
+        "classes": [
+          "Operator",
+          "No Operator"
+        ],
+        "history": {
+          "n": 83,
+          "counts": [
+            17,
+            66
+          ]
+        },
+        "teamProb": [
+          0.207227,
+          0.792773
+        ],
+        "leagueProb": [
+          0.307167,
+          0.692833
+        ],
+        "sheetPick": "No Operator",
+        "leaguePick": "No Operator",
+        "inMatch": {
+          "n": 9,
+          "counts": [
+            0,
+            9
+          ]
+        },
+        "labelSheet": "consistent",
+        "labelLeague": "consistent",
+        "grade": "no_better"
+      },
+      {
+        "lineType": "pistol_site",
+        "map": "Pearl",
+        "context": "Attack",
+        "classes": [
+          "Site cluster 1",
+          "Site cluster 2",
+          "No plant"
+        ],
+        "history": {
+          "n": 8,
+          "counts": [
+            4,
+            3,
+            1
+          ]
+        },
+        "teamProb": [
+          0.467368,
+          0.38,
+          0.152632
+        ],
+        "leagueProb": [
+          0.336842,
+          0.4,
+          0.263158
+        ],
+        "sheetPick": "Site cluster 1",
+        "leaguePick": "Site cluster 2",
+        "inMatch": {
+          "n": 1,
+          "counts": [
+            1,
+            0,
+            0
+          ]
+        },
+        "labelSheet": "not_tested",
+        "labelLeague": "not_tested",
+        "grade": "worse_than_league"
+      }
+    ]
+  },
+  "review": {
+    "method": "Per line type, over all teams and scored series: share of tested lines where the sheet pick was the most common outcome, vs the league pick on the same rounds. Series bootstrap 95% interval on the difference (2,000 reps).",
+    "rows": [
+      {
+        "lineType": "pistol_site",
+        "testedLines": 0,
+        "series": 0,
+        "consistentSheet": 0,
+        "consistentLeague": 0,
+        "shareSheet": 0.0,
+        "shareLeague": 0.0,
+        "diff": 0.0,
+        "ciLow": 0.0,
+        "ciHigh": 0.0
+      },
+      {
+        "lineType": "after_pistol_loss",
+        "testedLines": 0,
+        "series": 0,
+        "consistentSheet": 0,
+        "consistentLeague": 0,
+        "shareSheet": 0.0,
+        "shareLeague": 0.0,
+        "diff": 0.0,
+        "ciLow": 0.0,
+        "ciHigh": 0.0
+      },
+      {
+        "lineType": "default_20s",
+        "testedLines": 1902,
+        "series": 611,
+        "consistentSheet": 970,
+        "consistentLeague": 1055,
+        "shareSheet": 0.509989,
+        "shareLeague": 0.554679,
+        "diff": -0.04469,
+        "ciLow": -0.067564,
+        "ciHigh": -0.021862
+      },
+      {
+        "lineType": "fav_site_buy",
+        "testedLines": 2847,
+        "series": 608,
+        "consistentSheet": 1145,
+        "consistentLeague": 1252,
+        "shareSheet": 0.402178,
+        "shareLeague": 0.439761,
+        "diff": -0.037583,
+        "ciLow": -0.057963,
+        "ciHigh": -0.016942
+      },
+      {
+        "lineType": "op_holder",
+        "testedLines": 4692,
+        "series": 628,
+        "consistentSheet": 4165,
+        "consistentLeague": 4251,
+        "shareSheet": 0.887681,
+        "shareLeague": 0.90601,
+        "diff": -0.018329,
+        "ciLow": -0.024653,
+        "ciHigh": -0.012396
+      }
+    ],
+    "overall": {
+      "testedLines": 9441,
+      "series": 628,
+      "shareSheet": 0.665184,
+      "shareLeague": 0.69463,
+      "diff": -0.029446,
+      "ciLow": -0.037838,
+      "ciHigh": -0.020968
+    }
+  }
+}
