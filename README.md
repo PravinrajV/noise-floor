@@ -33,6 +33,7 @@ Requirements: Node 22.12 or newer (`.nvmrc` pins 22), Python 3.11 or newer.
 cd app
 npm ci
 npm run dev        # http://localhost:5173, synthetic fixture by default
+NF_AGGREGATES=data/aggregates/aggregates.json npm run dev   # the real aggregates
 npm test
 NF_AGGREGATES=/path/to/aggregates.json npm run build   # bundle a real aggregates file instead
 
@@ -56,7 +57,7 @@ It writes `aggregates.json` (checked against the schema) and `internal.json` (di
 - The app in `app/` was written with an AI coding agent against synthetic fixtures. See `AI_SHOWCASE.md` for who did what.
 
 ## Data rules
-- No raw or extracted hackathon data is in this repo. The only real-data file is one aggregates file of summary numbers, which follows `schema/aggregates.schema.json`.
+- No raw or extracted hackathon data is in this repo. The only real-data file is `data/aggregates/aggregates.json`, summary numbers produced by `python -m noise_floor` and checked against `schema/aggregates.schema.json`. The live demo is built from it.
 - `data/fixtures/` holds synthetic numbers only.
 - `scripts/guards/run_all.sh` runs in CI and as a pre-commit hook: path allowlist, JSON key and size checks, a forbidden-term scan and a no-raw-data check.
 
